@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2] - 2026-12-12
+
+### 🐛 Fixed
+
+- **A vault file that could not be read was emptied for good** — if your vault file was
+  damaged, or encrypted with a secret file that was missing or different, the vault opened
+  empty, and the empty vault was then saved over the file. Such a file is now never changed.
+  The vault stays locked, you get a message naming the file, and `logs/legacyvault.log` says
+  what is wrong with it. Once the file is restored, the vault works again the next time you use it.
+- **Admin commands could wipe an unreadable vault too** — `/legacyvault reload`, `clear` and
+  `transfer` now leave a locked vault alone and tell you which file to restore. To give a
+  player a new, empty vault instead, move the file away and run `/legacyvault reload`.
+- **Losing the encryption secret made things worse** — a new `legacyvault-secret.dat` was
+  created when the old one was missing, even with vaults that needed the old one. That no
+  longer happens. Until the secret is restored, vaults are saved unencrypted so nobody loses
+  items. `/legacyvault encryption status` tells you when the secret is missing. If the file is
+  deleted while the server is running, it is written back.
+- **Reloading a vault while its owner had it open** — `/legacyvault reload` now asks you to
+  wait until it is closed, as closing it would overwrite what was just reloaded.
+
 ## [3.0.1] - 2026-10-06
 
 ### 🐛 Fixed

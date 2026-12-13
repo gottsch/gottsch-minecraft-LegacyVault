@@ -68,6 +68,8 @@ public class LanguageGen extends LanguageProvider {
         add(LangUtil.screen("vault.upgrade.success"), "Vault upgraded to tier %s of %s");
         add(LangUtil.screen("vault.upgrade.maxed"), "Your vault is already at maximum tier");
 
+        add(LangUtil.chat("vault.unreadable"), "Your Legacy Vault file could not be read, so your vault is locked. The file has not been changed. Ask an admin to check legacyvault.log and restore: %s");
+
         add(LangUtil.screen("vault.name"),"Legacy Vault");
         add(LangUtil.screen("personal_vault.name"), "Personal Legacy Vault");
         add(LangUtil.screen("community_vault.name"), "Community Legacy Vault");

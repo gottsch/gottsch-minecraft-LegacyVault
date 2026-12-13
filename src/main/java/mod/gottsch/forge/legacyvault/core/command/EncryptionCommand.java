@@ -24,10 +24,13 @@ import mod.gottsch.forge.gottschcore.command.CommandResponseFormatter;
 import mod.gottsch.forge.legacyvault.core.LegacyVault;
 import mod.gottsch.forge.legacyvault.core.config.Config;
 import mod.gottsch.forge.legacyvault.core.config.Config.ServerConfig;
+import mod.gottsch.forge.legacyvault.core.crypto.MasterSecretManager;
+import mod.gottsch.forge.legacyvault.core.persistence.VaultPersistenceManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -60,7 +63,26 @@ public class EncryptionCommand {
                 Component.literal("Vault encryption status"),
                 Component.literal("Currently: " + (enabled ? "ENABLED" : "DISABLED")));
         lines.forEach(line -> source.sendSuccess(() -> line, false));
+        warnIfSecretMissing(source);
         return 1;
+    }
+
+    /** Vaults that need a missing secret stay locked, and no new secret is created until that is sorted out. */
+    private static void warnIfSecretMissing(CommandSourceStack source) {
+        try {
+            if (!MasterSecretManager.isSecretMissing()) {
+                return;
+            }
+        } catch (IOException e) {
+            LegacyVault.LOGGER.error("could not look for encrypted vaults", e);
+            return;
+        }
+        List<Component> lines = CommandResponseFormatter.formatFailure(
+                Component.literal("The master secret is missing"),
+                Component.literal("Some vaults are encrypted and stay locked without it. Restore "
+                        + VaultPersistenceManager.displayPath(MasterSecretManager.SECRET_FILENAME)
+                        + ". Until then, vaults are saved unencrypted."));
+        lines.forEach(line -> source.sendSuccess(() -> line, false));
     }
 
     private static int set(CommandSourceStack source, boolean enable) {
@@ -79,6 +101,7 @@ public class EncryptionCommand {
                         Component.literal("New saves will be written as plaintext. Existing encrypted files remain readable as long as the master secret file is present."));
             }
             lines.forEach(line -> source.sendSuccess(() -> line, false));
+            warnIfSecretMissing(source);
             return 1;
         } catch (Exception e) {
             LegacyVault.LOGGER.error("Failed to toggle encryption", e);
