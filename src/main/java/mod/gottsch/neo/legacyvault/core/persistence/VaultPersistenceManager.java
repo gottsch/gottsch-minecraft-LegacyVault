@@ -32,11 +32,14 @@ import mod.gottsch.neo.legacyvault.core.config.Config.ServerConfig;
 import mod.gottsch.neo.legacyvault.core.crypto.MasterSecretManager;
 import mod.gottsch.neo.legacyvault.core.crypto.VaultCrypto;
 import mod.gottsch.neo.legacyvault.core.enums.GameType;
+import mod.gottsch.neo.legacyvault.core.util.LangUtil;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
@@ -53,6 +56,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.security.GeneralSecurityException;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -84,10 +88,6 @@ public class VaultPersistenceManager {
         WORLD_TIERS_CACHE.remove(key);
     }
 
-    public static void register(String key, NonNullList<ItemStack> inventory) {
-        REGISTRY.put(key, inventory);
-    }
-
     public static Optional<NonNullList<ItemStack>> get(Player player) {
         return get(generateKey(player));
     }
@@ -102,8 +102,7 @@ public class VaultPersistenceManager {
 
     public static boolean hasVaultFile(Player player) {
         String key = generateKey(player);
-        Path filePath = Paths.get(FMLPaths.CONFIGDIR.get().toString(), LegacyVault.MOD_ID)
-                .toAbsolutePath().resolve(key);
+        Path filePath = vaultDirectory().resolve(key);
         return Files.exists(filePath) && !Files.isDirectory(filePath);
     }
 
@@ -121,80 +120,104 @@ public class VaultPersistenceManager {
      *  - file present, has VaultTier tag       → use that value
      *  - file present, no VaultTier tag (legacy) → use maxTier
      *  - no file (new player)                  → use startingTier
+     *
+     * A vault is only registered once its file has been read. If the file exists but cannot be read
+     * (damaged, or encrypted with a secret that is missing or different), nothing is registered, so the
+     * vault cannot be opened and save() has nothing to write over the file with.
+     *
+     * Returns false if the file could not be read.
      */
-    public static void load(Player player) {
+    public static boolean load(Player player) {
         String key = generateKey(player);
         int targetSize = ServerConfig.PERSONAL.maxTier.get() * 9;
-
-        Optional<NonNullList<ItemStack>> optionalInventory = get(key);
-        NonNullList<ItemStack> persistedInventory;
-        if (optionalInventory.isEmpty()) {
-            persistedInventory = NonNullList.withSize(targetSize, ItemStack.EMPTY);
-            register(key, persistedInventory);
-        } else {
-            persistedInventory = optionalInventory.get();
-        }
+        Path filePath = vaultDirectory().resolve(key);
 
         int resolvedTier = ServerConfig.PERSONAL.startingTier.get();  // default for new player
-        try {
-            Path directoryPath = Paths.get(FMLPaths.CONFIGDIR.get().toString(), LegacyVault.MOD_ID).toAbsolutePath();
-            Files.createDirectories(directoryPath);
-            Path filePath = directoryPath.resolve(key);
-            if (Files.exists(filePath) && !Files.isDirectory(filePath)) {
-                try {
-                    CompoundTag compound = readVaultFile(filePath, player.getStringUUID());
-                    if (Config.General.MAX_INVENTORY_SIZE > targetSize) {
-                        // legacy file may have up to MAX_INVENTORY_SIZE slots; load into a full buffer
-                        // so ContainerHelper doesn't silently drop items beyond targetSize
-                        NonNullList<ItemStack> buffer = NonNullList.withSize(Config.General.MAX_INVENTORY_SIZE, ItemStack.EMPTY);
-                        loadItems(compound, buffer, player);
-                        for (int i = targetSize; i < Config.General.MAX_INVENTORY_SIZE; i++) {
-                            if (!buffer.get(i).isEmpty()) {
-                                LegacyVault.LOGGER.warn("legacy vault load: item '{}' in slot {} exceeds current maxTier slots ({}); item cannot be recovered",
-                                        buffer.get(i).getHoverName().getString(), i, targetSize);
-                            }
-                        }
-                        for (int i = 0; i < targetSize; i++) {
-                            persistedInventory.set(i, buffer.get(i));
-                        }
-                    } else {
-                        loadItems(compound, persistedInventory, player);
+        // only a file that is known not to exist means a new player; one that cannot be checked is unreadable
+        if (Files.notExists(filePath)) {
+            REGISTRY.computeIfAbsent(key, k -> NonNullList.withSize(targetSize, ItemStack.EMPTY));
+        } else {
+            // whatever is in memory no longer counts; it comes back below if the file can be read
+            remove(key);
+            try {
+                CompoundTag compound = readVaultFile(filePath, player.getStringUUID());
+                // legacy file may have up to MAX_INVENTORY_SIZE slots; load into a full buffer
+                // so ContainerHelper doesn't silently drop items beyond targetSize
+                NonNullList<ItemStack> buffer = NonNullList.withSize(Math.max(Config.General.MAX_INVENTORY_SIZE, targetSize), ItemStack.EMPTY);
+                loadItems(compound, buffer, player);
+                for (int i = targetSize; i < buffer.size(); i++) {
+                    if (!buffer.get(i).isEmpty()) {
+                        LegacyVault.LOGGER.warn("legacy vault load: item '{}' in slot {} exceeds current maxTier slots ({}); item cannot be recovered",
+                                buffer.get(i).getHoverName().getString(), i, targetSize);
                     }
-
-                    // always cache perWorldTiers so they survive a config toggle
-                    if (compound.contains(PER_WORLD_TIERS_KEY)) {
-                        WORLD_TIERS_CACHE.put(key, compound.getCompoundOrEmpty(PER_WORLD_TIERS_KEY).copy());
-                    }
-
-                    if (compound.contains(VAULT_TIER_KEY)) {
-                        if (ServerConfig.PERSONAL.resetTierPerWorld.get()) {
-                            MinecraftServer server = player.level().getServer();
-                            if (server != null) {
-                                CompoundTag perWorld = WORLD_TIERS_CACHE.getOrDefault(key, new CompoundTag());
-                                String worldKey = generateWorldKey(server);
-                                resolvedTier = perWorld.contains(worldKey)
-                                        ? perWorld.getIntOr(worldKey, ServerConfig.PERSONAL.startingTier.get())
-                                        : ServerConfig.PERSONAL.startingTier.get();
-                            }
-                        } else {
-                            resolvedTier = compound.getIntOr(VAULT_TIER_KEY, resolvedTier);
-                        }
-                    } else {
-                        // legacy file (pre-upgrade system) → max tier regardless of per-world setting
-                        resolvedTier = ServerConfig.PERSONAL.maxTier.get();
-                    }
-                } catch (Exception e) {
-                    LegacyVault.LOGGER.error("an error occurred attempting to load vault inventory from persistence ->", e);
                 }
+                NonNullList<ItemStack> persistedInventory = NonNullList.withSize(targetSize, ItemStack.EMPTY);
+                for (int i = 0; i < targetSize; i++) {
+                    persistedInventory.set(i, buffer.get(i));
+                }
+
+                // always cache perWorldTiers so they survive a config toggle
+                if (compound.contains(PER_WORLD_TIERS_KEY)) {
+                    WORLD_TIERS_CACHE.put(key, compound.getCompoundOrEmpty(PER_WORLD_TIERS_KEY).copy());
+                }
+
+                if (compound.contains(VAULT_TIER_KEY)) {
+                    if (ServerConfig.PERSONAL.resetTierPerWorld.get()) {
+                        MinecraftServer server = player.level().getServer();
+                        if (server != null) {
+                            CompoundTag perWorld = WORLD_TIERS_CACHE.getOrDefault(key, new CompoundTag());
+                            String worldKey = generateWorldKey(server);
+                            resolvedTier = perWorld.contains(worldKey)
+                                    ? perWorld.getIntOr(worldKey, ServerConfig.PERSONAL.startingTier.get())
+                                    : ServerConfig.PERSONAL.startingTier.get();
+                        }
+                    } else {
+                        resolvedTier = compound.getIntOr(VAULT_TIER_KEY, resolvedTier);
+                    }
+                } else {
+                    // legacy file (pre-upgrade system) → max tier regardless of per-world setting
+                    resolvedTier = ServerConfig.PERSONAL.maxTier.get();
+                }
+                REGISTRY.put(key, persistedInventory);
+            } catch (Exception e) {
+                LegacyVault.LOGGER.error("the vault file of player {} could not be read. The vault is locked and the file will not be changed -> {}",
+                        player.getScoreboardName(), filePath, e);
+                return false;
             }
-        } catch(Exception e) {
-            LegacyVault.LOGGER.error("an error occurred reading a vault inventory for player ->", e);
         }
 
         // push resolved tier into the player's capability (session cache)
         final int finalTier = resolvedTier;
         ModAttachments.getPlayerVaults(player)
                 .ifPresent(cap -> cap.setVaultTier(finalTier));
+        return true;
+    }
+
+    /**
+     * Whether the player's vault can be used. If its file could not be read before, tries again, so a
+     * restored file works straight away; if it still cannot be read, tells the player and returns false.
+     */
+    public static boolean ensureLoaded(Player player) {
+        if (get(player).isPresent() || load(player)) {
+            return true;
+        }
+        sendUnreadable(player);
+        return false;
+    }
+
+    /** Tells the player that their vault is locked, and which file is the problem. */
+    public static void sendUnreadable(Player player) {
+        player.sendSystemMessage(Component.translatable(LangUtil.chat("vault.unreadable"), displayPath(generateKey(player)))
+                .withStyle(ChatFormatting.RED));
+    }
+
+    private static Path vaultDirectory() {
+        return Paths.get(FMLPaths.CONFIGDIR.get().toString(), LegacyVault.MOD_ID).toAbsolutePath();
+    }
+
+    /** Where a file of this mod is, as shown to players: {@code config/legacyvault/<fileName>}. */
+    public static String displayPath(String fileName) {
+        return "config/" + LegacyVault.MOD_ID + "/" + fileName;
     }
 
     /*
@@ -248,7 +271,7 @@ public class VaultPersistenceManager {
             }
 
             // write to a temp file first, then atomically rename to prevent corruption on crash
-            Path dbDir = Paths.get(FMLPaths.CONFIGDIR.get().toString(), LegacyVault.MOD_ID).toAbsolutePath();
+            Path dbDir = vaultDirectory();
             Path dbPath = dbDir.resolve(key);
             Path tempPath = dbDir.resolve(key + ".tmp");
             Path lockPath = dbDir.resolve(key + ".lock");
@@ -304,7 +327,13 @@ public class VaultPersistenceManager {
                 throw new IOException("vault file is encrypted but master secret is missing at config/" + LegacyVault.MOD_ID + "/" + MasterSecretManager.SECRET_FILENAME + " -- restore the secret file or the vault cannot be read");
             }
             SecretKey key = VaultCrypto.deriveKey(secret, playerUUID);
-            byte[] gzippedNbt = VaultCrypto.decrypt(fileBytes, key);
+            byte[] gzippedNbt;
+            try {
+                gzippedNbt = VaultCrypto.decrypt(fileBytes, key);
+            } catch (GeneralSecurityException e) {
+                throw new IOException("vault file could not be decrypted: it is damaged, or it was encrypted with another master secret than "
+                        + displayPath(MasterSecretManager.SECRET_FILENAME) + " -- after replacing the secret file, restart the game or server", e);
+            }
             try (DataInputStream dis = new DataInputStream(new ByteArrayInputStream(gzippedNbt))) {
                 return NbtIo.readCompressed(dis, NbtAccounter.unlimitedHeap());
             }
@@ -319,14 +348,24 @@ public class VaultPersistenceManager {
      * Writes a vault file. If encryptVaultData is enabled, gzips the NBT, encrypts the
      * compressed bytes with AES-256-GCM, and writes the encrypted blob. Otherwise writes
      * gzipped NBT directly (legacy format).
+     *
+     * <p>If the master secret is missing or damaged, the vault is written unencrypted: failing the save
+     * would lose the player's items, and a new secret would get in the way of restoring the old one.
      */
     private static void writeVaultFile(CompoundTag compound, Path tempPath, String playerUUID) throws Exception {
+        byte[] secret = null;
         if (ServerConfig.GENERAL.encryptVaultData.get()) {
+            try {
+                secret = MasterSecretManager.getOrCreateSecret();
+            } catch (IOException e) {
+                LegacyVault.LOGGER.error("vault encryption is on but there is no usable master secret; saving this vault unencrypted -> {}", tempPath.getFileName(), e);
+            }
+        }
+        if (secret != null) {
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             try (DataOutputStream dos = new DataOutputStream(baos)) {
                 NbtIo.writeCompressed(compound, dos);
             }
-            byte[] secret = MasterSecretManager.getOrCreateSecret();
             SecretKey key = VaultCrypto.deriveKey(secret, playerUUID);
             byte[] blob = VaultCrypto.encrypt(baos.toByteArray(), key);
             Files.write(tempPath, blob);

@@ -62,12 +62,7 @@ public class InspectVaultCommand {
         Optional<NonNullList<ItemStack>> optInv = VaultPersistenceManager.get(key);
 
         if (optInv.isEmpty()) {
-            List<Component> lines = CommandResponseFormatter.formatFailure(
-                    Component.literal("No vault data loaded for " + target.getScoreboardName()),
-                    Component.literal("The player's vault was not found in the in-memory registry. "
-                            + "They may need to log in first."));
-            lines.forEach(line -> source.sendSuccess(() -> line, false));
-            return 0;
+            return VaultCommandUtil.sendNotLoaded(source, target);
         }
 
         NonNullList<ItemStack> inv = optInv.get();
