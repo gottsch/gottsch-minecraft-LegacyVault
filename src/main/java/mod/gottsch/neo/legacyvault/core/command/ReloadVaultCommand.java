@@ -22,6 +22,7 @@ package mod.gottsch.neo.legacyvault.core.command;
 import com.mojang.brigadier.CommandDispatcher;
 import mod.gottsch.neo.gottschcore.command.CommandResponseFormatter;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
+import mod.gottsch.neo.legacyvault.core.inventory.VaultContainerMenu;
 import mod.gottsch.neo.legacyvault.core.persistence.VaultPersistenceManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -54,10 +55,20 @@ public class ReloadVaultCommand {
 
     private static int reload(CommandSourceStack source, ServerPlayer target) {
         String key = VaultPersistenceManager.generateKey(target);
+        // an open vault is a copy that is saved when it closes; reloading under it would lose one or the other
+        if (target.containerMenu instanceof VaultContainerMenu) {
+            List<Component> lines = CommandResponseFormatter.formatFailure(
+                    Component.literal("Reload failed for " + target.getScoreboardName()),
+                    Component.literal("They have their vault open. Try again when it is closed."));
+            lines.forEach(line -> source.sendSuccess(() -> line, false));
+            return 0;
+        }
         try {
             // Remove the cached entry so load() rebuilds it from disk.
             VaultPersistenceManager.remove(key);
-            VaultPersistenceManager.load(target);
+            if (!VaultPersistenceManager.load(target)) {
+                return VaultCommandUtil.sendNotLoaded(source, target);
+            }
 
             List<Component> lines = CommandResponseFormatter.formatSuccess(
                     Component.literal("Vault reloaded for " + target.getScoreboardName()),
