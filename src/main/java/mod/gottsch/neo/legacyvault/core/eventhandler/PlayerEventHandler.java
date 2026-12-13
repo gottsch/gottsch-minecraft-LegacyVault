@@ -58,7 +58,9 @@ public class PlayerEventHandler {
 		LegacyVault.LOGGER.debug("player is logging in.");
 
 		// load the players persistent vault inventory (also resolves and applies tier from the vault file)
-		VaultPersistenceManager.load(event.getEntity());
+		if (!VaultPersistenceManager.load(event.getEntity())) {
+			VaultPersistenceManager.sendUnreadable(event.getEntity());
+		}
 
 		// remove any stale location entries (vault was destroyed while player was offline)
 		validateVaultLocations((ServerPlayer) event.getEntity());
