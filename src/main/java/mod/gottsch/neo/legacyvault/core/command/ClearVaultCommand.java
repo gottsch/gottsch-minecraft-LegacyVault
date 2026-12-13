@@ -22,7 +22,6 @@ package mod.gottsch.neo.legacyvault.core.command;
 import com.mojang.brigadier.CommandDispatcher;
 import mod.gottsch.neo.gottschcore.command.CommandResponseFormatter;
 import mod.gottsch.neo.gottschcore.command.FormatterConstants;
-import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import mod.gottsch.neo.legacyvault.core.persistence.VaultPersistenceManager;
 import net.minecraft.commands.CommandSourceStack;
 import mod.gottsch.neo.legacyvault.core.util.VaultInventoryUtil;
@@ -49,7 +48,7 @@ public class ClearVaultCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("legacyvault")
                 .then(Commands.literal("clear")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> prompt(
                                         ctx.getSource(),
@@ -61,7 +60,7 @@ public class ClearVaultCommand {
     }
 
     private static int prompt(CommandSourceStack source, ServerPlayer target) {
-        String confirmCmd = "/legacyvault clear " + target.getGameProfile().getName() + " " + CONFIRM;
+        String confirmCmd = "/legacyvault clear " + target.getGameProfile().name() + " " + CONFIRM;
         Component confirmButton = FormatterConstants.buildConfirmButton(confirmCmd);
 
         List<Component> lines = CommandResponseFormatter.formatConfirmPrompt(
@@ -77,12 +76,7 @@ public class ClearVaultCommand {
         Optional<NonNullList<ItemStack>> optInv = VaultPersistenceManager.get(key);
 
         if (optInv.isEmpty()) {
-            LegacyVault.LOGGER.warn("clear: no vault data loaded for {}", target.getScoreboardName());
-            List<Component> lines = CommandResponseFormatter.formatFailure(
-                    Component.literal("No vault data loaded for " + target.getScoreboardName()),
-                    Component.literal("The player may need to log in first."));
-            lines.forEach(line -> source.sendSuccess(() -> line, false));
-            return 0;
+            return VaultCommandUtil.sendNotLoaded(source, target);
         }
 
         NonNullList<ItemStack> inv = optInv.get();

@@ -51,7 +51,7 @@ public class TierCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("legacyvault")
                 .then(Commands.literal("tier")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("inspect")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> inspect(

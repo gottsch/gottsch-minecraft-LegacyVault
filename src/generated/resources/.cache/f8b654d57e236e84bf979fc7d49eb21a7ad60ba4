@@ -1,0 +1,10 @@
+// 26.1.2	2026-12-12T19:59:49.0837264	Model Definitions - legacyvault
+d4e14e89573392ebe3f635bb353e252d6afd091f assets/legacyvault/items/classic_vault.json
+9f50b872095cdab023575cd6105d696f18af9ee2 assets/legacyvault/items/community_vault.json
+1c6d235f3d162fd83c8dafcdfa2f50a80ff5cfa2 assets/legacyvault/items/rustic_vault.json
+808276053abdd5ee92de0e78c0b8a2d857d022bf assets/legacyvault/items/vault_application.json
+e538e3aad7e199dfc7076c80f3267e99c7620197 assets/legacyvault/items/vault_contract.json
+4e57b489d47de355f5028d614ca56eaa94a01138 assets/legacyvault/items/vault_upgrade.json
+498e1141a369790cc383a0ef49d62d490444d722 assets/legacyvault/models/item/vault_application.json
+7083cd53e0f9a692a3fbb65cc273b6cefce19e3a assets/legacyvault/models/item/vault_contract.json
+8869194dddb906e27376efe71311fa11e2ad9e3c assets/legacyvault/models/item/vault_upgrade.json

@@ -19,6 +19,8 @@
  */
 package mod.gottsch.neo.legacyvault.core.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mod.gottsch.neo.legacyvault.core.util.LangUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -28,7 +30,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
 
 /**
  * Consumed when right-clicked on a personal vault owned by the player.
@@ -44,9 +45,9 @@ public class VaultUpgradeItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        LangUtil.appendAdvancedHoverText(tooltip, t ->
-                t.add(Component.translatable(LangUtil.tooltip("vault_upgrade")).withStyle(ChatFormatting.GRAY))
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
+        LangUtil.appendAdvancedHoverText(flag, tooltip, t ->
+                t.accept(Component.translatable(LangUtil.tooltip("vault_upgrade")).withStyle(ChatFormatting.GRAY))
         );
     }
 }

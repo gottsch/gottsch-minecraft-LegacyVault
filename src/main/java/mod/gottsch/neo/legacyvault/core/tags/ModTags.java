@@ -18,7 +18,7 @@
 package mod.gottsch.neo.legacyvault.core.tags;
 
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -45,7 +45,7 @@ public class ModTags {
 		public static final TagKey<Item> VAULT_ITEMS_BLACKLIST = mod(LegacyVault.MOD_ID, "vault_blacklist");
 
 		public static TagKey<Item> mod(String domain, String path) {
-			return ItemTags.create(ResourceLocation.fromNamespaceAndPath(domain, path));
+			return ItemTags.create(Identifier.fromNamespaceAndPath(domain, path));
 		}
 	}
 }

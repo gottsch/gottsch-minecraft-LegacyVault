@@ -21,7 +21,7 @@ package mod.gottsch.neo.legacyvault.core.util;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.world.Container;
 
 /**
  * Shared utility methods for copying and clearing vault inventories.
@@ -33,27 +33,27 @@ public final class VaultInventoryUtil {
     private VaultInventoryUtil() {}
 
     /**
-     * Copies all slots from a NonNullList into an IItemHandler, stopping at whichever
+     * Copies all slots from a NonNullList into an Container, stopping at whichever
      * boundary is reached first. Used when loading a persisted inventory into the
      * open container.
      */
-    public static void copyToHandler(NonNullList<ItemStack> source, IItemHandler dest) {
+    public static void copyToHandler(NonNullList<ItemStack> source, Container dest) {
         for (int i = 0; i < source.size(); i++) {
-            if (i >= dest.getSlots()) break;
-            dest.insertItem(i, source.get(i), false);
+            if (i >= dest.getContainerSize()) break;
+            dest.setItem(i, source.get(i).copy());
         }
     }
 
     /**
-     * Copies all slots from an IItemHandler back into a NonNullList, stopping at
+     * Copies all slots from an Container back into a NonNullList, stopping at
      * whichever boundary is reached first. Used when saving the container back to
      * the persisted inventory on close.
      * NOTE: uses set() not add() — add() appends and does not update existing slots.
      */
-    public static void copyFromHandler(IItemHandler source, NonNullList<ItemStack> dest) {
-        for (int i = 0; i < source.getSlots(); i++) {
+    public static void copyFromHandler(Container source, NonNullList<ItemStack> dest) {
+        for (int i = 0; i < source.getContainerSize(); i++) {
             if (i >= dest.size()) break;
-            dest.set(i, source.getStackInSlot(i));
+            dest.set(i, source.getItem(i).copy());
         }
     }
 

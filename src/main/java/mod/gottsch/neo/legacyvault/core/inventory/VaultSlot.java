@@ -34,14 +34,14 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
+import net.minecraft.world.Container;
+import net.minecraft.world.inventory.Slot;
 
 /**
  * @author Mark Gottschling on May 4, 2021
  *
  */
-public class VaultSlot extends SlotItemHandler {
+public class VaultSlot extends Slot {
 
 	private boolean active;
 	
@@ -52,8 +52,8 @@ public class VaultSlot extends SlotItemHandler {
 	 * @param xPosition
 	 * @param yPosition
 	 */
-	public VaultSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition) {
-		super(itemHandler, index, xPosition, yPosition);
+	public VaultSlot(Container container, int index, int xPosition, int yPosition) {
+		super(container, index, xPosition, yPosition);
 		this.active = true;
 	}
 	
@@ -65,8 +65,8 @@ public class VaultSlot extends SlotItemHandler {
 	 * @param yPosition
 	 * @param active
 	 */
-	public VaultSlot(IItemHandler itemHandler, int index, int xPosition, int yPosition, boolean active) {
-		super(itemHandler, index, xPosition, yPosition);
+	public VaultSlot(Container container, int index, int xPosition, int yPosition, boolean active) {
+		super(container, index, xPosition, yPosition);
 		this.active = active;
 	}
 
@@ -107,7 +107,7 @@ public class VaultSlot extends SlotItemHandler {
 
 		// check if itemStack contains more items
 		// (1.20.1 checked a top-level "Items" NBT list, which is where bundles and some modded containers kept contents)
-		if (itemStack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyStream().findAny().isPresent()
+		if (itemStack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext()
 				|| !itemStack.getOrDefault(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY).isEmpty()
 				|| itemStack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains("Items")) {
 			return false;
@@ -117,7 +117,7 @@ public class VaultSlot extends SlotItemHandler {
 		if (itemStack.is(ModTags.Items.VAULT_ITEMS_BLACKLIST)) {
 			return false;
 		} else {
-			boolean whitelistEmpty = BuiltInRegistries.ITEM.getTag(ModTags.Items.VAULT_ITEMS_WHITELIST)
+			boolean whitelistEmpty = BuiltInRegistries.ITEM.get(ModTags.Items.VAULT_ITEMS_WHITELIST)
 					.map(set -> set.size() == 0).orElse(true);
 			if (!whitelistEmpty) {
 				if ((itemStack.is(ModTags.Items.VAULT_ITEMS_WHITELIST))) {
@@ -153,7 +153,7 @@ public class VaultSlot extends SlotItemHandler {
 		// check against the tags lists
 //		if (!ServerConfig.GENERAL.tagsWhitelist.get().isEmpty()) {
 //			for (String tagName : ServerConfig.GENERAL.tagsWhitelist.get()) {
-//				ResourceLocation location = ResourceLocation.fromNamespaceAndPath(tagName);
+//				Identifier location = Identifier.fromNamespaceAndPath(tagName);
 //				TagKey<Block> blockTag = ForgeRegistries.BLOCKS.tags().createTagKey(location);
 //				TagKey<Item> itemTag = ForgeRegistries.ITEMS.tags().createTagKey(location);
 //				if ((ForgeRegistries.BLOCKS.tags().getTag(blockTag) != null &&
@@ -168,7 +168,7 @@ public class VaultSlot extends SlotItemHandler {
 //		}
 //		else if (!ServerConfig.GENERAL.tagsBlacklist.get().isEmpty()){
 //			for (String tagName : ServerConfig.GENERAL.tagsBlacklist.get()) {
-//				ResourceLocation location = ResourceLocation.fromNamespaceAndPath(tagName);
+//				Identifier location = Identifier.fromNamespaceAndPath(tagName);
 //				TagKey<Block> blockTag = ForgeRegistries.BLOCKS.tags().createTagKey(location);
 //				TagKey<Item> itemTag = ForgeRegistries.ITEMS.tags().createTagKey(location);
 //				if ((ForgeRegistries.BLOCKS.tags().getTag(blockTag) != null &&
@@ -186,7 +186,6 @@ public class VaultSlot extends SlotItemHandler {
 
 	@Override
 	public int getMaxStackSize() {
-		super.getMaxStackSize();
 		return ServerConfig.GENERAL.maxSlotStackSize.get();
 	}
 	

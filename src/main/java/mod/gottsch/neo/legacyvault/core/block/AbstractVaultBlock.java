@@ -24,6 +24,7 @@ import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import mod.gottsch.neo.legacyvault.core.block.entity.AbstractVaultBlockEntity;
 import mod.gottsch.neo.legacyvault.core.block.entity.IVaultBlockEntity;
 import mod.gottsch.neo.legacyvault.core.config.Config.ServerConfig;
+import mod.gottsch.neo.legacyvault.core.persistence.VaultPersistenceManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Direction;
@@ -87,6 +88,11 @@ public abstract class AbstractVaultBlock extends BaseEntityBlock implements ILeg
 			if (LegacyVault.LOGGER.isDebugEnabled()) {
 				LegacyVault.LOGGER.debug("player {} does not have access!", player.getDisplayName().getString());
 			}
+			return InteractionResult.SUCCESS;
+		}
+
+		// a vault whose file could not be read stays shut, or its items would be overwritten
+		if (!VaultPersistenceManager.ensureLoaded(player)) {
 			return InteractionResult.SUCCESS;
 		}
 
@@ -244,7 +250,7 @@ public abstract class AbstractVaultBlock extends BaseEntityBlock implements ILeg
 	 */
 	@Override
 	public RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
+		return RenderShape.MODEL;
 	}
 
 	/**

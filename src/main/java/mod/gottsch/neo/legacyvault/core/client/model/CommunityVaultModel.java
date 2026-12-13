@@ -19,23 +19,21 @@
  */
 package mod.gottsch.neo.legacyvault.core.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import mod.gottsch.neo.legacyvault.core.client.renderer.VaultRenderState;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import mod.gottsch.neo.legacyvault.core.block.entity.CommunityVaultBlockEntity;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
 /**
  * @author Mark Gottschling on Feb 21, 2025
  */
-public class CommunityVaultModel extends Model implements IVaultModel {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "community_vault"), "main");
+public class CommunityVaultModel extends Model<VaultRenderState> implements IVaultModel {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "community_vault"), "main");
 
 	private final ModelPart chest;
 	private final ModelPart trunk;
@@ -70,7 +68,7 @@ public class CommunityVaultModel extends Model implements IVaultModel {
 	private final ModelPart bottomLid;
 
 	public CommunityVaultModel(ModelPart root) {
-        super(RenderType::entitySolid);
+        super(root, RenderTypes::entitySolid);
 		this.chest = root.getChild("chest");
 		this.trunk = this.chest.getChild("trunk");
 		this.leftFrontStrutJoint1 = this.trunk.getChild("leftFrontStrutJoint1");
@@ -257,14 +255,12 @@ public class CommunityVaultModel extends Model implements IVaultModel {
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
 
-	public void setupAnim(CommunityVaultBlockEntity entity, float ageInTicks) {
-		float lidRotation = entity.getPrevLidAngle() + (entity.getLidAngle() - entity.getPrevLidAngle()) * ageInTicks;
+	@Override
+	public void setupAnim(VaultRenderState state) {
+		super.setupAnim(state);
+		float lidRotation = state.lidAngle;
 		lidRotation = lidRotation * lidRotation * (3.0F - 2.0F * lidRotation);  // smoothstep ease-in-out
-		lid.xRot = -(lidRotation * (float) Math.PI / /*getAngleModifier()*/2.0F);
+		lid.xRot = -(lidRotation * (float) Math.PI / 2.0F);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		chest.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 }

@@ -2,6 +2,7 @@
   "block.legacyvault.classic_vault": "Classic Legacy Vault",
   "block.legacyvault.community_vault": "Community Legacy Vault",
   "block.legacyvault.rustic_vault": "Rustic Legacy Vault",
+  "chat.legacyvault.vault.unreadable": "Your Legacy Vault file could not be read, so your vault is locked. The file has not been changed. Ask an admin to check legacyvault.log and restore: %s",
   "item.legacyvault.vault_application": "Legacy Vault Application",
   "item.legacyvault.vault_contract": "Legacy Vault Contract",
   "item.legacyvault.vault_upgrade": "Vault Upgrade",

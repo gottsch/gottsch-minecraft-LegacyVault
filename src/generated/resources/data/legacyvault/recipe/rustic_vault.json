@@ -7,15 +7,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:chest"
-    },
-    "i": {
-      "tag": "legacyvault:ingredients/recipe_tier/normal"
-    },
-    "v": {
-      "tag": "legacyvault:ingredients/vault_contracts"
-    }
+    "c": "minecraft:chest",
+    "i": "#legacyvault:ingredients/recipe_tier/normal",
+    "v": "#legacyvault:ingredients/vault_contracts"
   },
   "pattern": [
     "iiv",
@@ -23,7 +17,6 @@
     "iii"
   ],
   "result": {
-    "count": 1,
     "id": "legacyvault:rustic_vault"
   }
 }

@@ -40,12 +40,12 @@ public class ModItems {
     public static final DeferredItem<Item> CLASSIC_VAULT = fromBlock(ModBlocks.CLASSIC_VAULT);
     public static final DeferredItem<Item> COMMUNITY_VAULT = fromBlock(ModBlocks.COMMUNITY_VAULT);
 
-    public static final DeferredItem<Item> CONTRACT = ITEMS.register("vault_contract", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> CONTRACT = ITEMS.registerSimpleItem("vault_contract");
 
-    public static final DeferredItem<Item> VAULT_UPGRADE = ITEMS.register("vault_upgrade", () -> new VaultUpgradeItem(new Item.Properties()));
+    public static final DeferredItem<Item> VAULT_UPGRADE = ITEMS.registerItem("vault_upgrade", VaultUpgradeItem::new);
 
     @Deprecated
-    public static final DeferredItem<Item> APPLICATION = ITEMS.register("vault_application", () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> APPLICATION = ITEMS.registerSimpleItem("vault_application");
 
     public static void register(IEventBus eventBus) {
         ITEMS.register(eventBus);
@@ -56,7 +56,7 @@ public class ModItems {
      *  conveniance method: take a DeferredBlock<Block> and make a corresponding DeferredItem<Item> from it
      */
     public static <B extends Block> DeferredItem<Item> fromBlock(DeferredBlock<B> block) {
-        return ITEMS.register(block.getId().getPath(), () -> new VaultBlockItem(block.get(), new Item.Properties()));
+        return ITEMS.registerItem(block.getId().getPath(), props -> new VaultBlockItem(block.get(), props), props -> props.useBlockDescriptionPrefix());
     }
 }
 

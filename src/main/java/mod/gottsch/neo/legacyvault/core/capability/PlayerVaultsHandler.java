@@ -17,10 +17,12 @@
  */
 package mod.gottsch.neo.legacyvault.core.capability;
 
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.neoforged.neoforge.common.util.ValueIOSerializable;
 import mod.gottsch.neo.gottschcore.spatial.DimensionCoords;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.neoforged.neoforge.common.util.INBTSerializable;
 
 import java.util.List;
 
@@ -30,18 +32,28 @@ import java.util.List;
  *
  * @author Mark Gottschling on May 11, 2021
  */
-public class PlayerVaultsHandler implements IPlayerVaultsHandler, INBTSerializable<CompoundTag> {
+public class PlayerVaultsHandler implements IPlayerVaultsHandler, ValueIOSerializable {
 
     private final PlayerVaultData data = new PlayerVaultData();
 
     @Override
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-        return data.save();
+    public void serialize(ValueOutput output) {
+        CompoundTag tag = data.save();
+        output.putInt(PlayerVaultData.COUNT, data.getCount());
+        output.putInt(PlayerVaultData.VAULT_TIER, data.getVaultTier());
+        ValueOutput.TypedOutputList<CompoundTag> locations = output.list(PlayerVaultData.LOCATIONS, CompoundTag.CODEC);
+        tag.getListOrEmpty(PlayerVaultData.LOCATIONS).compoundStream().forEach(locations::add);
     }
 
     @Override
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compound) {
-        data.load(compound);
+    public void deserialize(ValueInput input) {
+        CompoundTag tag = new CompoundTag();
+        input.getInt(PlayerVaultData.COUNT).ifPresent(count -> tag.putInt(PlayerVaultData.COUNT, count));
+        input.getInt(PlayerVaultData.VAULT_TIER).ifPresent(tier -> tag.putInt(PlayerVaultData.VAULT_TIER, tier));
+        ListTag locations = new ListTag();
+        input.listOrEmpty(PlayerVaultData.LOCATIONS, CompoundTag.CODEC).forEach(locations::add);
+        tag.put(PlayerVaultData.LOCATIONS, locations);
+        data.load(tag);
     }
 
     @Override

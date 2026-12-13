@@ -19,11 +19,9 @@
  */
 package mod.gottsch.neo.legacyvault.core.client.model;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import mod.gottsch.neo.legacyvault.core.client.renderer.VaultRenderState;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import mod.gottsch.neo.legacyvault.core.block.entity.ClassicVaultBlockEntity;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -33,8 +31,8 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 
 /**
  * 
@@ -42,8 +40,8 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param <T>
  */
-public class ClassicVaultModel extends Model implements IVaultModel {
-	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "vault"), "main");
+public class ClassicVaultModel extends Model<VaultRenderState> implements IVaultModel {
+	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "vault"), "main");
 	
 	private final ModelPart mainGroup;
 	private final ModelPart doorGroup;
@@ -56,7 +54,7 @@ public class ClassicVaultModel extends Model implements IVaultModel {
 	 * @param root
 	 */
 	public ClassicVaultModel(ModelPart root) {
-		super(RenderType::entitySolid);
+		super(root, RenderTypes::entitySolid);
 		this.mainGroup = root.getChild("mainGroup");
 		this.doorGroup = root.getChild("doorGroup");
 		this.handle = doorGroup.getChild("handle");
@@ -108,33 +106,18 @@ public class ClassicVaultModel extends Model implements IVaultModel {
 		return LayerDefinition.create(meshdefinition, 64, 64);
 	}
 
-	@Override
-	public void renderToBuffer(PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay, int color) {
-		mainGroup.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-		doorGroup.render(poseStack, vertexConsumer, packedLight, packedOverlay, color);
-	}
 
-	/**
-	 * Perform animation modifications to the model.
-	 */
-	public void setupAnim(ClassicVaultBlockEntity entity, float partialTicks) {
-		// move the rotation calculations to here from entity.
-		// ie set y-rotation etc
-		if (entity.isLidClosed()) {
-			// spin the handle on the z-axis
-			float handleRotation = entity.getPrevHandleAngle() + (entity.getHandleAngle() - entity.getPrevHandleAngle()) * partialTicks;
-			handleRotation = 1.0F - handleRotation;
-			handleRotation = 1.0F - handleRotation * handleRotation * handleRotation;
-			handle.zRot = (handleRotation * (float)Math.PI / /*getAngleModifier()*/ 2.0F);
-			
-			// update the model's bolt(s) position
-			// NOTE:  TE boltPosition is the total amount of movement - not the exact position
-			// therefor the x value needs to add the value of boltPosition, not replace it.
-			bolt.x = getBoltStartingX() + entity.getBoltPosition();
-		}
-		float lidRotation = entity.getPrevLidAngle() + (entity.getLidAngle() - entity.getPrevLidAngle()) * partialTicks;
+	@Override
+	public void setupAnim(VaultRenderState state) {
+		super.setupAnim(state);
+		float handleRotation = 1.0F - state.handleAngle;
+		handleRotation = 1.0F - handleRotation * handleRotation * handleRotation;
+		handle.zRot = (handleRotation * (float)Math.PI /  2.0F);
+		bolt.x = getBoltStartingX() + state.boltPosition;
+
+		float lidRotation = state.lidAngle;
 		lidRotation = lidRotation * lidRotation * (3.0F - 2.0F * lidRotation);  // smoothstep ease-in-out
-		doorGroup.yRot = (lidRotation * (float)Math.PI / /*getAngleModifier()*/ 2.0F);
+		doorGroup.yRot = (lidRotation * (float)Math.PI /  2.0F);
 	}
 
 	public float getBoltStartingX() {

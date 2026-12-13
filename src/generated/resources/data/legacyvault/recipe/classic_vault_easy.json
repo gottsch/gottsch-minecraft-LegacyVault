@@ -13,15 +13,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "c": {
-      "item": "minecraft:barrel"
-    },
-    "i": {
-      "tag": "legacyvault:ingredients/recipe_tier/easy"
-    },
-    "v": {
-      "tag": "legacyvault:ingredients/vault_contracts"
-    }
+    "c": "minecraft:barrel",
+    "i": "#legacyvault:ingredients/recipe_tier/easy",
+    "v": "#legacyvault:ingredients/vault_contracts"
   },
   "pattern": [
     "iiv",
@@ -29,7 +23,6 @@
     "iii"
   ],
   "result": {
-    "count": 1,
     "id": "legacyvault:classic_vault"
   }
 }

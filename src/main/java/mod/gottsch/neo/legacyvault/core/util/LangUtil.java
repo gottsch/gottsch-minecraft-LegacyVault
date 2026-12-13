@@ -1,12 +1,11 @@
 package mod.gottsch.neo.legacyvault.core.util;
 
+import net.minecraft.world.item.TooltipFlag;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -24,11 +23,11 @@ public class LangUtil {
 	 * @param tooltip
 	 * @param consumer
 	 */
-	public static void appendAdvancedHoverText(String modid, List<Component> tooltip, Consumer<List<Component>> consumer) {
-		if (!Screen.hasShiftDown()) {
-			tooltip.add(Component.literal(NEWLINE));
-			tooltip.add(Component.translatable(tooltip("hold_shift")).withStyle(ChatFormatting.GRAY));
-			tooltip.add(Component.literal(LangUtil.NEWLINE));
+	public static void appendAdvancedHoverText(TooltipFlag flag, String modid, Consumer<Component> tooltip, Consumer<Consumer<Component>> consumer) {
+		if (!flag.hasShiftDown()) {
+			tooltip.accept(Component.literal(NEWLINE));
+			tooltip.accept(Component.translatable(tooltip("hold_shift")).withStyle(ChatFormatting.GRAY));
+			tooltip.accept(Component.literal(LangUtil.NEWLINE));
 		}
 		else {
 			consumer.accept(tooltip);
@@ -59,8 +58,8 @@ public class LangUtil {
 		return name(modid, "chat", suffix);
 	}
 	
-	public static void appendAdvancedHoverText(List<Component> tooltip, Consumer<List<Component>> consumer) {
-		LangUtil.appendAdvancedHoverText(LegacyVault.MOD_ID, tooltip, consumer);
+	public static void appendAdvancedHoverText(TooltipFlag flag, Consumer<Component> tooltip, Consumer<Consumer<Component>> consumer) {
+		LangUtil.appendAdvancedHoverText(flag, LegacyVault.MOD_ID, tooltip, consumer);
 	}
 	
     public static String name(String prefix, String suffix) {
