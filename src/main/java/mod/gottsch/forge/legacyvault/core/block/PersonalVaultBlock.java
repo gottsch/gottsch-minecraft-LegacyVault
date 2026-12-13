@@ -79,6 +79,10 @@ public abstract class PersonalVaultBlock extends AbstractVaultBlock implements I
             if (!doesPlayerHaveAccess(blockEntity, player)) {
                 return InteractionResult.SUCCESS;
             }
+            // the upgrade is stored in the vault file, so do not use it up if that cannot be saved
+            if (!VaultPersistenceManager.ensureLoaded(player)) {
+                return InteractionResult.SUCCESS;
+            }
             return applyUpgrade(player, player.getItemInHand(hand));
         }
         return super.use(state, world, pos, player, hand, result);

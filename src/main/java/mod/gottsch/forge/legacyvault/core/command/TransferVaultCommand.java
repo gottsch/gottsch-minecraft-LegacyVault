@@ -21,8 +21,6 @@ package mod.gottsch.forge.legacyvault.core.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import mod.gottsch.forge.gottschcore.command.CommandResponseFormatter;
-import mod.gottsch.forge.legacyvault.core.LegacyVault;
-import mod.gottsch.forge.legacyvault.core.config.Config.ServerConfig;
 import mod.gottsch.forge.legacyvault.core.persistence.VaultPersistenceManager;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -64,22 +62,17 @@ public class TransferVaultCommand {
 
         Optional<NonNullList<ItemStack>> fromOpt = VaultPersistenceManager.get(fromKey);
         if (fromOpt.isEmpty()) {
-            LegacyVault.LOGGER.warn("transfer: no vault data loaded for source {}", from.getScoreboardName());
-            List<Component> lines = CommandResponseFormatter.formatFailure(
-                    Component.literal("No vault data loaded for " + from.getScoreboardName()),
-                    Component.literal("The source player may need to log in first."));
-            lines.forEach(line -> source.sendSuccess(() -> line, false));
-            return 0;
+            return VaultCommandUtil.sendNotLoaded(source, from);
         }
 
-        // Ensure destination vault exists in the registry
-        NonNullList<ItemStack> toInv = VaultPersistenceManager.get(toKey).orElseGet(() -> {
-            NonNullList<ItemStack> fresh = NonNullList.withSize(ServerConfig.PERSONAL.maxTier.get() * 9, ItemStack.EMPTY);
-            VaultPersistenceManager.register(toKey, fresh);
-            return fresh;
-        });
+        // the destination vault must be loaded too, or the items would overwrite a file that could not be read
+        Optional<NonNullList<ItemStack>> toOpt = VaultPersistenceManager.get(toKey);
+        if (toOpt.isEmpty()) {
+            return VaultCommandUtil.sendNotLoaded(source, to);
+        }
 
         NonNullList<ItemStack> fromInv = fromOpt.get();
+        NonNullList<ItemStack> toInv = toOpt.get();
 
         VaultInventoryUtil.move(fromInv, toInv);
 
