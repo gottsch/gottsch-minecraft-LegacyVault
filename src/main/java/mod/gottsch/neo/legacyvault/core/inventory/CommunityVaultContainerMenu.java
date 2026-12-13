@@ -137,7 +137,7 @@ public class CommunityVaultContainerMenu extends VaultContainerMenu {
                         : -2000;
                 boolean active = invSlot < activeSlots;
                 VaultSlot newSlot = new VaultSlot(getVaultInventory(), invSlot, newX, newY, active);
-                ((net.minecraft.world.inventory.Slot) newSlot).index = menuIndex;  // SlotItemHandler shadows Slot.index with a private field
+                newSlot.index = menuIndex;
                 slots.set(menuIndex, newSlot);
             }
         }

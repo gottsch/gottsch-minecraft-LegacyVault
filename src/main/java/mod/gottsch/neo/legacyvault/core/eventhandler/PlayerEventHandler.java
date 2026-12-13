@@ -44,7 +44,7 @@ import java.util.List;
  * @author Mark Gottschling on May 12, 2021
  *
  */
-@EventBusSubscriber(modid = LegacyVault.MOD_ID, bus = EventBusSubscriber.Bus.GAME)
+@EventBusSubscriber(modid = LegacyVault.MOD_ID)
 public class PlayerEventHandler {
 
 	// player vault files will be loaded when player joins level
@@ -108,7 +108,7 @@ public class PlayerEventHandler {
 			return;
 		}
 
-		MinecraftServer server = player.getServer();
+		MinecraftServer server = player.level().getServer();
 		if (server == null) {
 			return;
 		}
@@ -118,7 +118,7 @@ public class PlayerEventHandler {
 			ServerLevel level = server.getLevel(loc.getDimension());
 			if (level == null) {
 				LegacyVault.LOGGER.warn("login validation: dimension {} not loaded for vault at {} owned by {}; skipping",
-						loc.getDimension().location(), loc.toShortString(), player.getScoreboardName());
+						loc.getDimension().identifier(), loc.toShortString(), player.getScoreboardName());
 				continue;
 			}
 			if (level.getBlockState(loc.toPos()).getBlock() instanceof ILegacyVaultBlock) {

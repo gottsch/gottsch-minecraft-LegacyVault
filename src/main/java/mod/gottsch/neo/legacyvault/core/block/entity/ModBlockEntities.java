@@ -35,13 +35,13 @@ public class ModBlockEntities {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, LegacyVault.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RusticVaultBlockEntity>> RUSTIC_VAULT =
-            BLOCK_ENTITIES.register("rustic_vault", () -> BlockEntityType.Builder.of(RusticVaultBlockEntity::new, ModBlocks.RUSTIC_VAULT.get()).build(null));
+            BLOCK_ENTITIES.register("rustic_vault", () -> new BlockEntityType<>(RusticVaultBlockEntity::new, ModBlocks.RUSTIC_VAULT.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ClassicVaultBlockEntity>> CLASSIC_VAULT =
-            BLOCK_ENTITIES.register("classic_vault", () -> BlockEntityType.Builder.of(ClassicVaultBlockEntity::new, ModBlocks.CLASSIC_VAULT.get()).build(null));
+            BLOCK_ENTITIES.register("classic_vault", () -> new BlockEntityType<>(ClassicVaultBlockEntity::new, ModBlocks.CLASSIC_VAULT.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CommunityVaultBlockEntity>> COMMUNITY_VAULT =
-            BLOCK_ENTITIES.register("community_vault", () -> BlockEntityType.Builder.of(CommunityVaultBlockEntity::new, ModBlocks.COMMUNITY_VAULT.get()).build(null));
+            BLOCK_ENTITIES.register("community_vault", () -> new BlockEntityType<>(CommunityVaultBlockEntity::new, ModBlocks.COMMUNITY_VAULT.get()));
 
     public static void register(IEventBus eventBus) {
         BLOCK_ENTITIES.register(eventBus);

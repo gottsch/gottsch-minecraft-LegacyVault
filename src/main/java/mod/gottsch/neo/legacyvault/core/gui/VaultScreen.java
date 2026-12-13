@@ -19,9 +19,9 @@
  */
 package mod.gottsch.neo.legacyvault.core.gui;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import java.awt.Color;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import mod.gottsch.neo.legacyvault.core.capability.IPlayerVaultsHandler;
@@ -29,10 +29,10 @@ import mod.gottsch.neo.legacyvault.core.capability.ModAttachments;
 import mod.gottsch.neo.legacyvault.core.config.Config.ServerConfig;
 import mod.gottsch.neo.legacyvault.core.inventory.VaultContainerMenu;
 import mod.gottsch.neo.legacyvault.core.util.LangUtil;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
@@ -43,11 +43,11 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public class VaultScreen extends AbstractContainerScreen<VaultContainerMenu> {
 	// the resource locations for the background images of the GUI
-	private static final ResourceLocation BG_TEXTURE = ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/standard_vault.png");
-	private static final ResourceLocation LARGE_BG_TEXTURE = ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/large_vault.png");
-	private static final ResourceLocation XLARGE_BG_TEXTURE = ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/xlarge_vault.png");
+	private static final Identifier BG_TEXTURE = Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/standard_vault.png");
+	private static final Identifier LARGE_BG_TEXTURE = Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/large_vault.png");
+	private static final Identifier XLARGE_BG_TEXTURE = Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/xlarge_vault.png");
 
-	private ResourceLocation bgTexture;
+	private Identifier bgTexture;
 	private Inventory inventory;
 	/**
 	 * 
@@ -56,37 +56,38 @@ public class VaultScreen extends AbstractContainerScreen<VaultContainerMenu> {
 	 * @param name
 	 */
 	public VaultScreen(VaultContainerMenu containerMenu, Inventory inventory, Component name) {
-		super(containerMenu, inventory, name);
+		this(containerMenu, inventory, name, 247, 246);
+	}
+
+	protected VaultScreen(VaultContainerMenu containerMenu, Inventory inventory, Component name, int imageWidth, int imageHeight) {
+		super(containerMenu, inventory, name, imageWidth, imageHeight);
 
 		this.inventory = inventory;
 
 		// placeholder dimensions — will be replaced when the scrollable upgrade GUI is built
-		imageWidth = 247;
-		imageHeight = 246;
 		bgTexture = XLARGE_BG_TEXTURE;
 	}
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-        super.render(guiGraphics, mouseX, mouseY, partialTicks);
-        renderOverlays(guiGraphics, mouseX, mouseY);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        super.extractSlots(graphics, mouseX, mouseY);
+        extractOverlays(graphics);
     }
 
     /**
      * Called after slots and widgets are rendered but before the tooltip.
      * Subclasses override to draw locked-slot overlays, search dimming, etc.
      */
-    protected void renderOverlays(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractOverlays(GuiGraphicsExtractor graphics) {
         // no-op by default
     }
 
     @Override
-    protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
 		final int LABEL_XPOS = 8;
 		final int FONT_Y_SPACING = 12;
 		final int CHEST_LABEL_YPOS = getMenu().getTitleYPos() - FONT_Y_SPACING;
-        gui.drawString(this.font, Component.translatable(LangUtil.screen("vault.name")).getString(), LABEL_XPOS, CHEST_LABEL_YPOS, Color.DARK_GRAY.getRGB(), false);
+        gui.text(this.font, Component.translatable(LangUtil.screen("vault.name")).getString(), LABEL_XPOS, CHEST_LABEL_YPOS, Color.DARK_GRAY.getRGB(), false);
 
 		String vaultsRemaining = "";
 
@@ -105,18 +106,16 @@ public class VaultScreen extends AbstractContainerScreen<VaultContainerMenu> {
 				vaultsRemaining = Component.translatable(LangUtil.screen("unlimited_vaults")).getString();
 			}
 		}
-		gui.drawString(this.font, vaultsRemaining, LABEL_XPOS, getMenu().getVaultsRemainingYPos(), Color.DARK_GRAY.getRGB(), false);
+		gui.text(this.font, vaultsRemaining, LABEL_XPOS, getMenu().getVaultsRemainingYPos(), Color.DARK_GRAY.getRGB(), false);
     }
 
     @Override
-    protected void renderBg(GuiGraphics matrixStack, float partialTicks, int mouseX, int mouseY) {
-        RenderSystem.setShaderTexture(0, getBgTexture());
-        int relX = (this.width - this.imageWidth) / 2;
-        int relY = (this.height - this.imageHeight) / 2;
-		matrixStack.blit(getBgTexture(), relX, relY, 0, 0, this.imageWidth, this.imageHeight);
-	}
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, getBgTexture(), leftPos, topPos, 0, 0, imageWidth, imageHeight, 256, 256);
+    }
 
-	private ResourceLocation getBgTexture() {
+	protected Identifier getBgTexture() {
 		return bgTexture;
 	}
 

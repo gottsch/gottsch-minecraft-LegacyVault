@@ -49,7 +49,7 @@ public class TransferVaultCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("legacyvault")
                 .then(Commands.literal("transfer")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("from", EntityArgument.player())
                                 .then(Commands.argument("to", EntityArgument.player())
                                         .executes(ctx -> transfer(

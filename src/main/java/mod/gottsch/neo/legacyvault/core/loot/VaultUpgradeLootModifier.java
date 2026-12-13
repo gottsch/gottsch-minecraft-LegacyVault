@@ -24,7 +24,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import mod.gottsch.neo.legacyvault.core.config.Config;
 import mod.gottsch.neo.legacyvault.core.item.ModItems;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
@@ -47,8 +47,8 @@ public class VaultUpgradeLootModifier extends LootModifier {
     public static final MapCodec<VaultUpgradeLootModifier> CODEC = RecordCodecBuilder.mapCodec(inst ->
             LootModifier.codecStart(inst).apply(inst, VaultUpgradeLootModifier::new));
 
-    public VaultUpgradeLootModifier(LootItemCondition[] conditionsIn) {
-        super(conditionsIn);
+    public VaultUpgradeLootModifier(LootItemCondition[] conditionsIn, int priority) {
+        super(conditionsIn, priority);
     }
 
     @NotNull
@@ -58,7 +58,7 @@ public class VaultUpgradeLootModifier extends LootModifier {
             return generatedLoot;
         }
 
-        ResourceLocation tableId = context.getQueriedLootTableId();
+        Identifier tableId = context.getQueriedLootTableId();
         if (tableId == null || !UpgradeLootTablesLoader.contains(tableId.toString())) {
             return generatedLoot;
         }

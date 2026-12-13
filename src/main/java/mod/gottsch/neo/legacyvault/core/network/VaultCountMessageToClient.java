@@ -22,7 +22,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Server → Client: the player's current personal vault count.
@@ -33,7 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 public record VaultCountMessageToClient(String playerUUID, int vaultCount) implements CustomPacketPayload {
 
 	public static final CustomPacketPayload.Type<VaultCountMessageToClient> TYPE =
-			new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "vault_count"));
+			new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "vault_count"));
 
 	public static final StreamCodec<FriendlyByteBuf, VaultCountMessageToClient> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.STRING_UTF8, VaultCountMessageToClient::playerUUID,

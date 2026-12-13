@@ -64,13 +64,13 @@ public class PlayerVaultData {
 
     public void load(CompoundTag nbt) {
         if (nbt.contains(COUNT)) {
-            count = nbt.getInt(COUNT);
+            count = nbt.getIntOr(COUNT, 0);
         }
         if (nbt.contains(VAULT_TIER)) {
-            vaultTier = nbt.getInt(VAULT_TIER);
+            vaultTier = nbt.getIntOr(VAULT_TIER, 0);
         }
         if (nbt.contains(LOCATIONS)) {
-            ListTag locationList = nbt.getList(LOCATIONS, Tag.TAG_COMPOUND);
+            ListTag locationList = nbt.getListOrEmpty(LOCATIONS);
             for (Tag loc : locationList) {
                 if (loc instanceof CompoundTag locTag) {
                     if (DimensionCoords.EMPTY.load(locTag) instanceof DimensionCoords dc) {

@@ -244,7 +244,7 @@ public abstract class AbstractVaultBlock extends BaseEntityBlock implements ILeg
 	 */
 	@Override
 	public RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
+		return RenderShape.MODEL;
 	}
 
 	/**

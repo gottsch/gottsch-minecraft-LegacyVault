@@ -24,18 +24,15 @@ import mod.gottsch.neo.legacyvault.core.item.ModItems;
 import mod.gottsch.neo.legacyvault.core.tags.ModTags;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
 /**
  * @author Mark Gottschling on Feb 2, 2025
  */
-public class ItemTagsProvider extends net.minecraft.data.tags.ItemTagsProvider {
+public class ItemTagsProvider extends net.neoforged.neoforge.common.data.ItemTagsProvider {
 	/** Treasure2 container block/item ids blacklisted from vaults. */
 	private static final String[] TREASURE2_CONTAINERS = {
 			"barrel_chest", "cardboard_box", "cauldron_chest", "compressor_chest", "crate_chest",
@@ -45,9 +42,8 @@ public class ItemTagsProvider extends net.minecraft.data.tags.ItemTagsProvider {
 			"wither_chest"
 	};
 
-	public ItemTagsProvider(PackOutput output, CompletableFuture<Provider> lookup,
-							CompletableFuture<TagLookup<Block>> blockTagProvider, @Nullable ExistingFileHelper existingFileHelper) {
-		super(output, lookup, blockTagProvider, LegacyVault.MOD_ID, existingFileHelper);
+	public ItemTagsProvider(PackOutput output, CompletableFuture<Provider> lookup) {
+		super(output, lookup, LegacyVault.MOD_ID);
 	}
 
 	@Override
@@ -90,8 +86,8 @@ public class ItemTagsProvider extends net.minecraft.data.tags.ItemTagsProvider {
 
 		// treasure2 integration (ids as literals so Treasure2 isn't a compile dependency)
 		for (String name : TREASURE2_CONTAINERS) {
-			tag(ModTags.Items.VAULT_ITEMS_BLACKLIST)
-					.addOptional(ResourceLocation.fromNamespaceAndPath("treasure2", name));
+			getOrCreateRawBuilder(ModTags.Items.VAULT_ITEMS_BLACKLIST)
+					.addOptionalElement(Identifier.fromNamespaceAndPath("treasure2", name));
 		}
 
 	}

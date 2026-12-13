@@ -21,50 +21,53 @@ package mod.gottsch.neo.legacyvault.datagen;
 
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import mod.gottsch.neo.legacyvault.core.item.ModItems;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.ModelProvider;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.core.Holder;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
-import net.neoforged.neoforge.client.model.generators.ItemModelProvider;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.registries.DeferredItem;
+
+import java.util.stream.Stream;
 
 /**
  * 
  * @author Mark Gottschling Feb 2, 2025
  *
  */
-public class ItemModelsProvider extends ItemModelProvider {
+public class ItemModelsProvider extends ModelProvider {
 
-	public ItemModelsProvider(PackOutput generator, ExistingFileHelper existingFileHelper) {
-		super(generator, LegacyVault.MOD_ID, existingFileHelper);
+	public ItemModelsProvider(PackOutput output) {
+		super(output, LegacyVault.MOD_ID);
 	}
 
 	@Override
-	protected void registerModels() {
-		// tabs
-		singleTexture(
-				ModItems.APPLICATION.getId().getPath(),
-				mcLoc("item/generated"), "layer0", modLoc("item/vault_application"));
+	protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+		itemModels.generateFlatItem(ModItems.APPLICATION.get(), ModelTemplates.FLAT_ITEM);
+		itemModels.generateFlatItem(ModItems.CONTRACT.get(), ModelTemplates.FLAT_ITEM);
+		itemModels.generateFlatItem(ModItems.VAULT_UPGRADE.get(), ModelTemplates.FLAT_ITEM);
 
-		singleTexture(
-				ModItems.CONTRACT.getId().getPath(),
-				mcLoc("item/generated"), "layer0", modLoc("item/vault_contract"));
-
-		singleTexture(
-				ModItems.VAULT_UPGRADE.getId().getPath(),
-				mcLoc("item/generated"), "layer0", modLoc("item/vault_upgrade"));
-
-		blockItemParent(ModItems.CLASSIC_VAULT);
-		blockItemParent(ModItems.RUSTIC_VAULT);
-		blockItemParent(ModItems.COMMUNITY_VAULT);
+		blockItem(itemModels, ModItems.CLASSIC_VAULT);
+		blockItem(itemModels, ModItems.RUSTIC_VAULT);
+		blockItem(itemModels, ModItems.COMMUNITY_VAULT);
 	}
 
-	public ItemModelBuilder blockItemParent(DeferredItem<Item> item) {
-		return withExistingParent(item.getId().getPath(), modLoc("block/" + item.getId().getPath()));
+	/**
+	 * Vault items show the hand-written block model.
+	 */
+	private void blockItem(ItemModelGenerators itemModels, DeferredItem<Item> item) {
+		itemModels.itemModelOutput.accept(item.get(), ItemModelUtils.plainModel(item.getId().withPrefix("block/")));
 	}
 
-	public ItemModelBuilder withExistingParent(DeferredItem<Item> item, ResourceLocation parent) {
-		return withExistingParent(item.getId().getPath(), parent);
+	/**
+	 * The blockstates and block models are hand-written, so none are expected here.
+	 */
+	@Override
+	protected Stream<? extends Holder<Block>> getKnownBlocks() {
+		return Stream.empty();
 	}
 }

@@ -19,12 +19,14 @@
  */
 package mod.gottsch.neo.legacyvault.core.block.entity;
 
+import mod.gottsch.neo.legacyvault.core.block.PersonalVaultBlock;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvent;
@@ -145,28 +147,32 @@ public class AbstractVaultBlockEntity extends BlockEntity implements IVaultBlock
         this.prevLidAngle = prevLidAngle;
     }
 
-    /**
-     *
-     */
     @Override
-    protected void loadAdditional(CompoundTag compound, HolderLookup.Provider registries) {
-        if (compound.contains(FACING_TAG)) {
-            this.setFacing(compound.getInt(FACING_TAG));
-        }
-        if (compound.contains(OWNER_UUID_TAG)) {
-            this.setOwnerUuid(compound.getString(OWNER_UUID_TAG));
-        }
-        super.loadAdditional(compound, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        input.getInt(FACING_TAG).ifPresent(index -> this.setFacing(index.intValue()));
+        input.getString(OWNER_UUID_TAG).ifPresent(this::setOwnerUuid);
     }
 
     @Override
-    public void saveAdditional(CompoundTag compound, HolderLookup.Provider registries) {
-        super.saveAdditional(compound, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (getFacing() != null) {
-            compound.putInt(FACING_TAG, getFacing().get3DDataValue());
+            output.putInt(FACING_TAG, getFacing().get3DDataValue());
         }
         if (getOwnerUuid() != null) {
-            compound.putString(OWNER_UUID_TAG, getOwnerUuid());
+            output.putString(OWNER_UUID_TAG, getOwnerUuid());
+        }
+    }
+
+    /**
+     * Runs on the server while the removed block's entity is still there, however the block was removed.
+     */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (level != null && state.getBlock() instanceof PersonalVaultBlock) {
+            PersonalVaultBlock.releaseVault(level, pos, this);
         }
     }
 
@@ -175,17 +181,9 @@ public class AbstractVaultBlockEntity extends BlockEntity implements IVaultBlock
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
-        return tag;
+        return saveCustomOnly(registries);
     }
 
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        if (tag != null) {
-            loadAdditional(tag, registries);
-        }
-    }
 
     @Nullable
     @Override
@@ -193,11 +191,6 @@ public class AbstractVaultBlockEntity extends BlockEntity implements IVaultBlock
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries) {
-        CompoundTag tag = pkt.getTag();
-        handleUpdateTag(tag, registries);
-    }
 
     public Direction getFacing() {
         return facing;

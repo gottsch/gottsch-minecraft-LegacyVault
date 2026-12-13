@@ -19,104 +19,33 @@
  */
 package mod.gottsch.neo.legacyvault.core.client.renderer;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import mod.gottsch.neo.legacyvault.core.block.RusticVaultBlock;
 import mod.gottsch.neo.legacyvault.core.block.entity.ClassicVaultBlockEntity;
-import mod.gottsch.neo.legacyvault.core.block.entity.IVaultBlockEntity;
 import mod.gottsch.neo.legacyvault.core.client.model.ClassicVaultModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 
  * @author Mark Gottschling on Aug 9, 2022
  *
  */
-public class ClassicVaultRenderer implements BlockEntityRenderer<ClassicVaultBlockEntity>{
-	
-	/*
-	 * NOTE when defining a resource location for the Atlas, you don't need to specify the /textures/ parent folder nor, the .png extension
-	 */
-	public static final ResourceLocation VAULT_RENDERER_ATLAS_TEXTURE = ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "entity/vault/vault");
+public class ClassicVaultRenderer extends AbstractVaultRenderer<ClassicVaultBlockEntity> {
+	public static final Identifier VAULT_RENDERER_ATLAS_TEXTURE = Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "entity/vault/vault");
 
-	private Material material;
-	private ClassicVaultModel vaultModel;
-	
-	/**
-	 * 
-	 * @param context
-	 */
 	public ClassicVaultRenderer(BlockEntityRendererProvider.Context context) {
-		this.vaultModel = new ClassicVaultModel(context.bakeLayer(ClassicVaultModel.LAYER_LOCATION));
-		material = new Material(TextureAtlas.LOCATION_BLOCKS, VAULT_RENDERER_ATLAS_TEXTURE);
+		super(context, new ClassicVaultModel(context.bakeLayer(ClassicVaultModel.LAYER_LOCATION)), VAULT_RENDERER_ATLAS_TEXTURE);
 	}
-	
+
 	@Override
-	public void render(ClassicVaultBlockEntity vaultBlockEntity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource,
-					   int combinedLight, int combinedOverlay) {
-
-		if (!(vaultBlockEntity instanceof IVaultBlockEntity)) {
-			return; // should never happen
-		}
-		
-		Level world = vaultBlockEntity.getLevel();
-		boolean hasWorld = (world != null);
-		BlockState state = vaultBlockEntity.getBlockState();
-		Direction facing = Direction.NORTH;
-		if (hasWorld) {
-			facing = state.getValue(RusticVaultBlock.FACING);
-		}
-//		LegacyVault.LOGGER.info("rendering from client or server? -> {}", world.isClientSide);
-//		LegacyVault.LOGGER.info("openCount? -> {}", vaultBlockEntity.openCount);
-		// Always remember to push the current transformation so that you can restore it later
-        poseStack.pushPose();
-        
-		// The model is defined centred on [0,0,0], so if we drew it at the current render origin, its centre would be
-		// at the corner of the block, sunk halfway into the ground and overlapping into the adjacent blocks.
-		// We want it to hover above the centre of the hopper base, so we need to translate up and across to the desired position
-		final Vec3 TRANSLATION_OFFSET = new Vec3(0.5, 1.5, 0.5);
-		poseStack.translate(TRANSLATION_OFFSET.x, TRANSLATION_OFFSET.y, TRANSLATION_OFFSET.z); // translate
-		
-		poseStack.scale(-1, -1, 1);
-		float f = getHorizontalAngle(facing);
-		poseStack.mulPose(Axis.YP.rotationDegrees(-f));
-		
-		// update the lid rotation - animation
-		this.vaultModel.setupAnim(vaultBlockEntity, partialTicks);
-		
-		VertexConsumer renderBuffer = material.buffer(bufferSource, RenderType::entitySolid);		
-		vaultModel.renderToBuffer(poseStack, renderBuffer, combinedLight, combinedOverlay, 0xFFFFFFFF);
-        poseStack.popPose();
-	}
-
-	/**
-	 * Helper method since all my models face the opposite direction of vanilla models
-	 * @return
-	 */
-	public int getHorizontalAngle(Direction facing) {
-		switch (facing) {
-		default:
-		case NORTH:
-			return 0;
-		case SOUTH:
-			return 180;
-		case WEST:
-			return 90;
-		case EAST:
-			return -90;
-		}
+	public void extractRenderState(ClassicVaultBlockEntity vault, VaultRenderState state, float partialTicks, Vec3 cameraPosition,
+								   ModelFeatureRenderer.@Nullable CrumblingOverlay breakProgress) {
+		super.extractRenderState(vault, state, partialTicks, cameraPosition, breakProgress);
+		state.handleAngle = Mth.lerp(partialTicks, vault.getPrevHandleAngle(), vault.getHandleAngle());
+		state.boltPosition = vault.getBoltPosition();
 	}
 }

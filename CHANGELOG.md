@@ -1,11 +1,31 @@
-# Changelog for NeoForge 1.21.1 - Legacy Vault
+# Changelog for NeoForge 26.1.2 - Legacy Vault
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [3.0.1] - 2026-10-06
+## [3.0.1] (Minecraft 26.1.2) - 2026-12-12
+
+Port of 3.0.1 from NeoForge 1.21.1 to NeoForge 26.1.2 (Java 25). Every vault, command and
+config option is the same.
+
+### ⚙️ Changed
+
+- **Minecraft 26.1 has its own vaults** — as with every Minecraft version before it, your vault
+  starts empty and at the starting tier. Your 1.21 vault file is left as it is, and 1.21.1 still
+  opens it. In a world upgraded from 1.21.1, placed vaults keep their owners and still count
+  toward your limit. To bring items along, take them out of the vault before you upgrade the world.
+- Runs on Minecraft 26.1.2 only, and needs NeoForge 26.1.2.130 and GottschCore 2.10.0 or newer.
+
+### 🐛 Fixed
+
+- **The `maxStackSize` setting was ignored** — a limit below the normal stack size had no effect on what
+  a vault slot could hold. It now applies.
+- The classic vault's door handle stopped at a random angle when it opened. It now always
+  finishes its turn.
+
+## [3.0.1] (Minecraft 1.21.1) - 2026-10-06
 
 ### 🐛 Fixed
 

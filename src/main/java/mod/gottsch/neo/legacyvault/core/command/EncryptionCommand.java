@@ -45,7 +45,7 @@ public class EncryptionCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("legacyvault")
                 .then(Commands.literal("encryption")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.literal("status")
                                 .executes(ctx -> status(ctx.getSource())))
                         .then(Commands.literal("on")

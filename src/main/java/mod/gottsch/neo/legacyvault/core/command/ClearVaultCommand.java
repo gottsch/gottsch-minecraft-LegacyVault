@@ -49,7 +49,7 @@ public class ClearVaultCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("legacyvault")
                 .then(Commands.literal("clear")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         .then(Commands.argument("player", EntityArgument.player())
                                 .executes(ctx -> prompt(
                                         ctx.getSource(),
@@ -61,7 +61,7 @@ public class ClearVaultCommand {
     }
 
     private static int prompt(CommandSourceStack source, ServerPlayer target) {
-        String confirmCmd = "/legacyvault clear " + target.getGameProfile().getName() + " " + CONFIRM;
+        String confirmCmd = "/legacyvault clear " + target.getGameProfile().name() + " " + CONFIRM;
         Component confirmButton = FormatterConstants.buildConfirmButton(confirmCmd);
 
         List<Component> lines = CommandResponseFormatter.formatConfirmPrompt(

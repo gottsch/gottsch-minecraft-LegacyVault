@@ -37,7 +37,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -69,32 +68,32 @@ public abstract class PersonalVaultBlock extends AbstractVaultBlock implements I
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level world, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult result) {
         if (hand == InteractionHand.MAIN_HAND && stack.is(ModItems.VAULT_UPGRADE.get())) {
             if (WorldInfo.isClientSide(world)) {
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
             AbstractVaultBlockEntity blockEntity = (AbstractVaultBlockEntity) world.getBlockEntity(pos);
             if (!doesPlayerHaveAccess(blockEntity, player)) {
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
             return applyUpgrade(player, stack);
         }
         return super.useItemOn(stack, state, world, pos, player, hand, result);
     }
 
-    private ItemInteractionResult applyUpgrade(Player player, ItemStack upgradeItem) {
+    private InteractionResult applyUpgrade(Player player, ItemStack upgradeItem) {
         IPlayerVaultsHandler cap = ModAttachments.getPlayerVaults(player).orElse(null);
         if (cap == null) {
             LegacyVault.LOGGER.warn("applyUpgrade: player {} missing vault capability", player.getScoreboardName());
-            return ItemInteractionResult.FAIL;
+            return InteractionResult.FAIL;
         }
         int maxTier = Config.ServerConfig.PERSONAL.maxTier.get();
         if (cap.getVaultTier() >= maxTier) {
-            player.displayClientMessage(
-                    Component.translatable(LangUtil.screen("vault.upgrade.maxed")), true);
-            return ItemInteractionResult.SUCCESS;
+            player.sendOverlayMessage(
+                    Component.translatable(LangUtil.screen("vault.upgrade.maxed")));
+            return InteractionResult.SUCCESS;
         }
         cap.setVaultTier(cap.getVaultTier() + 1);
         if (!player.isCreative()) {
@@ -103,10 +102,10 @@ public abstract class PersonalVaultBlock extends AbstractVaultBlock implements I
         // persist immediately so a crash doesn't lose the upgrade (capability is session-only,
         // the vault file is the cross-world source of truth)
         VaultPersistenceManager.save(player);
-        player.displayClientMessage(
-                Component.translatable(LangUtil.screen("vault.upgrade.success"), cap.getVaultTier(), maxTier), true);
+        player.sendOverlayMessage(
+                Component.translatable(LangUtil.screen("vault.upgrade.success"), cap.getVaultTier(), maxTier));
         LegacyVault.LOGGER.debug("vault upgrade: player {} now at tier {}/{}", player.getScoreboardName(), cap.getVaultTier(), maxTier);
-        return ItemInteractionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -152,51 +151,45 @@ public abstract class PersonalVaultBlock extends AbstractVaultBlock implements I
     }
 
     /**
-     * Fires for all block removals — survival, creative, commands, explosions.
-     * Cap cleanup lives here so it is never skipped regardless of how the vault is removed.
+     * Takes a removed vault off its owner's records. Called by the block entity for all block removals — survival,
+     * creative, commands, explosions — so it is never skipped regardless of how the vault is removed.
      */
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && !WorldInfo.isClientSide(level)) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof IVaultBlockEntity vaultBlockEntity) {
-                String ownerUuid = vaultBlockEntity.getOwnerUuid();
-                if (ownerUuid != null && !ownerUuid.isEmpty()) {
-                    try {
-                        Player owner = level.getPlayerByUUID(UUID.fromString(ownerUuid));
-                        if (owner != null) {
-                            IPlayerVaultsHandler cap = ModAttachments.getPlayerVaults(owner).orElse(null);
-                            if (cap != null) {
-                                DimensionCoords vaultLocation = DimensionCoords.of(level.dimension(), pos);
-                                List<DimensionCoords> newLocations = new ArrayList<>();
-                                for (DimensionCoords location : cap.getLocations()) {
-                                    if (!location.equals(vaultLocation)) {
-                                        newLocations.add(location);
-                                    }
-                                }
-                                cap.setLocations(newLocations);
-
-                                if (!Config.ServerConfig.PERSONAL.unlimitedVaults.get()) {
-                                    int count = Math.max(cap.getCount() - 1, 0);
-                                    cap.setCount(count);
-                                    if (owner instanceof ServerPlayer serverPlayer) {
-                                        VaultCountMessageToClient message = new VaultCountMessageToClient(serverPlayer.getStringUUID(), count);
-                                        PacketDistributor.sendToPlayer(serverPlayer, message);
-                                    }
-                                }
-                            } else {
-                                LegacyVault.LOGGER.warn("onRemove: vault owner {} is missing PlayerVaultsHandler capability", ownerUuid);
-                            }
-                        } else {
-                            LegacyVault.LOGGER.warn("onRemove: vault owner {} is offline; location/count not updated", ownerUuid);
-                        }
-                    } catch (Exception e) {
-                        LegacyVault.LOGGER.error("onRemove: unable to get player by uuid -> " + ownerUuid, e);
-                    }
+    public static void releaseVault(Level level, BlockPos pos, IVaultBlockEntity vaultBlockEntity) {
+        String ownerUuid = vaultBlockEntity.getOwnerUuid();
+        if (ownerUuid == null || ownerUuid.isEmpty()) {
+            return;
+        }
+        try {
+            Player owner = level.getPlayerByUUID(UUID.fromString(ownerUuid));
+            if (owner == null) {
+                LegacyVault.LOGGER.warn("releaseVault: vault owner {} is offline; location/count not updated", ownerUuid);
+                return;
+            }
+            IPlayerVaultsHandler cap = ModAttachments.getPlayerVaults(owner).orElse(null);
+            if (cap == null) {
+                LegacyVault.LOGGER.warn("releaseVault: vault owner {} is missing PlayerVaultsHandler capability", ownerUuid);
+                return;
+            }
+            DimensionCoords vaultLocation = DimensionCoords.of(level.dimension(), pos);
+            List<DimensionCoords> newLocations = new ArrayList<>();
+            for (DimensionCoords location : cap.getLocations()) {
+                if (!location.equals(vaultLocation)) {
+                    newLocations.add(location);
                 }
             }
+            cap.setLocations(newLocations);
+
+            if (!Config.ServerConfig.PERSONAL.unlimitedVaults.get()) {
+                int count = Math.max(cap.getCount() - 1, 0);
+                cap.setCount(count);
+                if (owner instanceof ServerPlayer serverPlayer) {
+                    VaultCountMessageToClient message = new VaultCountMessageToClient(serverPlayer.getStringUUID(), count);
+                    PacketDistributor.sendToPlayer(serverPlayer, message);
+                }
+            }
+        } catch (Exception e) {
+            LegacyVault.LOGGER.error("releaseVault: unable to get player by uuid -> " + ownerUuid, e);
         }
-        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override

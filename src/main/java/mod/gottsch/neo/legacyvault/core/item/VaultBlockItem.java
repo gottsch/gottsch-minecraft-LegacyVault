@@ -19,6 +19,8 @@
  */
 package mod.gottsch.neo.legacyvault.core.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mod.gottsch.neo.gottschcore.spatial.DimensionCoords;
 import mod.gottsch.neo.gottschcore.world.WorldInfo;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
@@ -42,7 +44,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import java.util.List;
 
 /**
  * Don't necessarily need separate classes for Personal and Community Vault block items.
@@ -62,9 +63,9 @@ public class VaultBlockItem extends BlockItem {
 	}
 
 	@Override
-	public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, List<Component> tooltip, TooltipFlag type) {
+	public void appendHoverText(ItemStack stack, TooltipContext tooltipContext, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag type) {
 		appendBaseText(stack, tooltipContext, tooltip, type);
-		LangUtil.appendAdvancedHoverText(tooltip, tt -> {
+		LangUtil.appendAdvancedHoverText(type, tooltip, tt -> {
 			if (stack.getItem() == ModItems.COMMUNITY_VAULT.get()) {
 				appendAdvancedText(stack, tooltipContext, tooltip, type, "usage.community_vault");
 			} else {
@@ -74,20 +75,20 @@ public class VaultBlockItem extends BlockItem {
 	}
 
 
-	public void appendBaseText(ItemStack stack, TooltipContext tooltipContext, List<Component> tooltip, TooltipFlag flag) {
+	public void appendBaseText(ItemStack stack, TooltipContext tooltipContext, Consumer<Component> tooltip, TooltipFlag flag) {
 
-//		tooltip.add(Component.translatable(LangUtil.tooltip("mage_flame.desc")).withStyle(ChatFormatting.YELLOW));
-//		tooltip.add(Component.literal(LangUtil.NEWLINE));
-//		tooltip.add(Component.translatable(LangUtil.tooltip("light_level"), DynamicLights.MAGE_FLAME_LUMINANCE));
-//		tooltip.add(Component.translatable(LangUtil.tooltip("lifespan"), ticksToTime(Config.SERVER.mageFlameLifespan.get())));
+//		tooltip.accept(Component.translatable(LangUtil.tooltip("mage_flame.desc")).withStyle(ChatFormatting.YELLOW));
+//		tooltip.accept(Component.literal(LangUtil.NEWLINE));
+//		tooltip.accept(Component.translatable(LangUtil.tooltip("light_level"), DynamicLights.MAGE_FLAME_LUMINANCE));
+//		tooltip.accept(Component.translatable(LangUtil.tooltip("lifespan"), ticksToTime(Config.SERVER.mageFlameLifespan.get())));
 	}
 
 
-	public void appendAdvancedText(ItemStack stack, TooltipContext tooltipContext, List<Component> tooltip, TooltipFlag flag, String key) {
+	public void appendAdvancedText(ItemStack stack, TooltipContext tooltipContext, Consumer<Component> tooltip, TooltipFlag flag, String key) {
 		MutableComponent lore = Component.translatable(LangUtil.tooltip(key));
-		tooltip.add(Component.literal(" "));
+		tooltip.accept(Component.literal(" "));
 		for (String s : lore.getString().split("~")) {
-			tooltip.add(Component.translatable(LangUtil.INDENT2)
+			tooltip.accept(Component.translatable(LangUtil.INDENT2)
 					.append(Component.literal(s).withStyle(ChatFormatting.GOLD, ChatFormatting.ITALIC)));
 		}
 	}

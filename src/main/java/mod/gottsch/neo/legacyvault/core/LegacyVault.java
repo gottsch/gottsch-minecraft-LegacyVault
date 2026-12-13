@@ -45,7 +45,7 @@ public class LegacyVault {
 	public static final String MOD_ID = "legacyvault";
 	// TODO don't like that this is here - how to access from the mods.toml file
 	// part of the vault file name: each MC line keeps its own vault files
-	public static final String MC_VERSION = "1.21";
+	public static final String MC_VERSION = "26.1";
 
 	public static LegacyVault instance;
 	private boolean  hardCore = false;

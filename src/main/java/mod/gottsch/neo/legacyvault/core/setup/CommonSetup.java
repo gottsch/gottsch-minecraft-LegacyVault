@@ -35,7 +35,7 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
  * @author Mark Gottschling on Jun 15, 2022
  *
  */
-@EventBusSubscriber(modid = LegacyVault.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = LegacyVault.MOD_ID)
 public class CommonSetup {
 	
 	public static void init(final FMLCommonSetupEvent event) {

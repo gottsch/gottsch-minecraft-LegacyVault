@@ -20,7 +20,6 @@
 package mod.gottsch.neo.legacyvault.core.block;
 
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -33,9 +32,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public class ModBlocks {
 	public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(LegacyVault.MOD_ID);
 
-	public static final DeferredBlock<RusticVaultBlock> RUSTIC_VAULT = BLOCKS.register("rustic_vault", () -> new RusticVaultBlock(Block.Properties.of().mapColor(MapColor.WOOD).strength(2.5F)));
-	public static final DeferredBlock<ClassicVaultBlock> CLASSIC_VAULT = BLOCKS.register("classic_vault", () -> new ClassicVaultBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(2.5F)));
-	public static final DeferredBlock<CommunityVaultBlock> COMMUNITY_VAULT = BLOCKS.register("community_vault", () -> new CommunityVaultBlock(Block.Properties.of().mapColor(MapColor.METAL).strength(2.5F)));
+	public static final DeferredBlock<RusticVaultBlock> RUSTIC_VAULT = BLOCKS.registerBlock("rustic_vault", RusticVaultBlock::new, props -> props.mapColor(MapColor.WOOD).strength(2.5F));
+	public static final DeferredBlock<ClassicVaultBlock> CLASSIC_VAULT = BLOCKS.registerBlock("classic_vault", ClassicVaultBlock::new, props -> props.mapColor(MapColor.METAL).strength(2.5F));
+	public static final DeferredBlock<CommunityVaultBlock> COMMUNITY_VAULT = BLOCKS.registerBlock("community_vault", CommunityVaultBlock::new, props -> props.mapColor(MapColor.METAL).strength(2.5F));
 
 	public static void register(IEventBus eventBus) {
 		BLOCKS.register(eventBus);

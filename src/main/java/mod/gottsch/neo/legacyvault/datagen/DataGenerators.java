@@ -20,41 +20,26 @@
 package mod.gottsch.neo.legacyvault.datagen;
 
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.data.DataGenerator;
-import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 
-import java.util.concurrent.CompletableFuture;
 
 /**
  * 
  * @author Mark Gottschling on Feb 2, 2025
  *
  */
-@EventBusSubscriber(modid = LegacyVault.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = LegacyVault.MOD_ID)
 public class DataGenerators {
 
 	@SubscribeEvent
-	public static void gatherData(GatherDataEvent event) {
-		DataGenerator generator = event.getGenerator();
-		PackOutput output = generator.getPackOutput();
-		CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
-
-		if (event.includeServer()) {
-			generator.addProvider(event.includeServer(), new Recipes(output, lookupProvider));
-			ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, lookupProvider, event.getExistingFileHelper());
-			generator.addProvider(true, blockTags);
-			generator.addProvider(true, new ItemTagsProvider(output, lookupProvider, blockTags.contentsGetter(), event.getExistingFileHelper()));
-
-		}
-		if (event.includeClient()) {
-//			generator.addProvider(event.includeClient(), new BlockStates(output, event.getExistingFileHelper()));
-			generator.addProvider(event.includeClient(), new ItemModelsProvider(output, event.getExistingFileHelper()));
-			generator.addProvider(event.includeClient(), new LanguageGen(output, "en_us"));
-		}
+	public static void gatherData(GatherDataEvent.Client event) {
+		event.createProvider(Recipes.Runner::new);
+		event.createProvider(ModBlockTagsProvider::new);
+		event.createProvider(ItemTagsProvider::new);
+		event.createProvider(ItemModelsProvider::new);
+		event.createProvider(output -> new LanguageGen(output, "en_us"));
 	}
 }

@@ -20,7 +20,6 @@
 package mod.gottsch.neo.legacyvault.core.setup;
 
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import mod.gottsch.neo.legacyvault.core.block.ModBlocks;
 import mod.gottsch.neo.legacyvault.core.block.entity.ModBlockEntities;
 import mod.gottsch.neo.legacyvault.core.client.model.ClassicVaultModel;
 import mod.gottsch.neo.legacyvault.core.client.model.CommunityVaultModel;
@@ -31,37 +30,21 @@ import mod.gottsch.neo.legacyvault.core.client.renderer.RusticVaultRenderer;
 import mod.gottsch.neo.legacyvault.core.gui.CommunityVaultScreen;
 import mod.gottsch.neo.legacyvault.core.gui.PersonalVaultScreen;
 import mod.gottsch.neo.legacyvault.core.inventory.ModContainers;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.RenderType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * 
  * @author Mark Gottschling
  *
  */
-@EventBusSubscriber(modid = LegacyVault.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = LegacyVault.MOD_ID, value = Dist.CLIENT)
 public class ClientSetup {
 	
-	/**
-	 * 
-	 * @param event
-	 */
-    @SubscribeEvent
-    public static void init(final FMLClientSetupEvent event) {
-        event.enqueueWork(() -> {
-
-			ItemBlockRenderTypes.setRenderLayer(ModBlocks.RUSTIC_VAULT.get(), RenderType.cutoutMipped());
-			ItemBlockRenderTypes.setRenderLayer(ModBlocks.CLASSIC_VAULT.get(), RenderType.cutoutMipped());
-			ItemBlockRenderTypes.setRenderLayer(ModBlocks.COMMUNITY_VAULT.get(), RenderType.cutoutMipped());
-		});
-    }
     
 	/**
 	 * register renderers

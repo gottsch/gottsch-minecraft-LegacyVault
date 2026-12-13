@@ -23,13 +23,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
@@ -60,14 +60,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class UpgradeLootTablesLoader extends SimplePreparableReloadListener<Set<String>> {
 
     /** Resource path read on reload. Files at this path from every datapack contribute. */
-    public static final ResourceLocation FILE_PATH = ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "upgrade_loot_tables/drops.json");
+    public static final Identifier FILE_PATH = Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "upgrade_loot_tables/drops.json");
 
     /** Currently-active set, queried by the loot modifier on every loot roll. */
     private static final Set<String> ACTIVE = ConcurrentHashMap.newKeySet();
 
     @SubscribeEvent
-    public static void onAddReloadListeners(AddReloadListenerEvent event) {
-        event.addListener(new UpgradeLootTablesLoader());
+    public static void onAddReloadListeners(AddServerReloadListenersEvent event) {
+        event.addListener(Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "upgrade_loot_tables"), new UpgradeLootTablesLoader());
     }
 
     public static boolean contains(String lootTableId) {

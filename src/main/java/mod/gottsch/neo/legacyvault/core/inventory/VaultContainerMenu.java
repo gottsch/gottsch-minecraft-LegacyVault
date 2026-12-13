@@ -35,9 +35,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.SlotItemHandler;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
+import net.minecraft.world.Container;
 
 import java.util.Optional;
 
@@ -52,11 +50,10 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 	// the player opening the vault
 	private Player playerEntity;
 	// the player's inventory
-	private IItemHandler playerInventory;
-	// the underlying container — kept so we can attach a change listener for dirty tracking
+	private Inventory playerInventory;
+	// the underlying container — kept so we can track changes
 	private SimpleContainer vaultContainer;
 	// the vault's inventory (could hold a different amount - lesser - than the items list)
-	private IItemHandler vaultInventory;
 	// true when the vault inventory has been modified since the menu was opened
 	private boolean dirty = false;
 
@@ -94,13 +91,17 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 		super(type, containerId);
 
 		this.playerEntity =  player;
-		this.playerInventory = new InvWrapper(playerInventory);
-		this.vaultContainer = new SimpleContainer(ServerConfig.PERSONAL.maxTier.get() * 9);
-		this.vaultContainer.addListener(c -> this.dirty = true);
-		this.vaultInventory = new InvWrapper(this.vaultContainer);
+		this.playerInventory = playerInventory;
+		this.vaultContainer = new SimpleContainer(ServerConfig.PERSONAL.maxTier.get() * 9) {
+			@Override
+			public void setChanged() {
+				super.setChanged();
+				dirty = true;
+			}
+		};
 
 		// load from the persistence
-		if (!player.level().isClientSide) {
+		if (!player.level().isClientSide()) {
 
 			/*
 			 * the persisted vault inventory should already be in memory in
@@ -108,13 +109,13 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 			 */
 			Optional<NonNullList<ItemStack>> optionalInventory = VaultPersistenceManager.get(player);
 			// copy from persisted inventory to vault inventory
-            optionalInventory.ifPresent(itemStacks -> VaultInventoryUtil.copyToHandler(itemStacks, vaultInventory));
-            // reset dirty — the listener fires during the initial load copy, but that is not a player change
+            optionalInventory.ifPresent(itemStacks -> VaultInventoryUtil.copyToHandler(itemStacks, vaultContainer));
+            // reset dirty — the initial load copy sets it too, but that is not a player change
             dirty = false;
 		}
 
 		// get the block entity
-		blockEntity = (AbstractVaultBlockEntity)player.getCommandSenderWorld().getBlockEntity(pos);
+		blockEntity = (AbstractVaultBlockEntity)player.level().getBlockEntity(pos);
 		if (blockEntity != null) {
 			blockEntity.openCount++;
 		}
@@ -137,7 +138,7 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 	 * 
 	 * @param playerInventory
 	 */
-	public void buildContainer(IItemHandler playerInventory) {
+	public void buildContainer(Inventory playerInventory) {
 		// build inventories
 		buildHotbar(playerInventory);
 		buildPlayerInventory(playerInventory);
@@ -148,9 +149,9 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 	 * 
 	 */
 	//	@Override
-	public void buildHotbar(IItemHandler inventory) {
+	public void buildHotbar(Inventory inventory) {
 		for (int slotNumber = 0; slotNumber < HOTBAR_SLOT_COUNT; slotNumber++) {
-			addSlot(new SlotItemHandler(inventory, slotNumber, getHotbarXPos() + getSlotXSpacing() * slotNumber, getHotbarYPos()));
+			addSlot(new Slot(inventory, slotNumber, getHotbarXPos() + getSlotXSpacing() * slotNumber, getHotbarYPos()));
 		}
 	}
 
@@ -159,7 +160,7 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 	 * @param inventory
 	 */
 	//	@Override
-	public void buildPlayerInventory(IItemHandler inventory) {
+	public void buildPlayerInventory(Inventory inventory) {
 		/*
 		 *  Add the rest of the players inventory to the gui
 		 */
@@ -168,7 +169,7 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 				int slotNumber = HOTBAR_SLOT_COUNT + y * PLAYER_INVENTORY_COLUMN_COUNT + x;
 				int xpos = getPlayerInventoryXPos() + x * getSlotXSpacing();
 				int ypos = getPlayerInventoryYPos() + y * getSlotYSpacing();
-				addSlot(new SlotItemHandler(inventory, slotNumber,  xpos, ypos));
+				addSlot(new Slot(inventory, slotNumber,  xpos, ypos));
 			}
 		}
 	}	
@@ -177,7 +178,7 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 	 *  add the vault inventory to the gui
 	 */
 	public void buildContainerInventory() {		
-		if (vaultInventory == null ) {
+		if (vaultContainer == null) {
 			LegacyVault.LOGGER.info("vaultInventory is null");
 			return;
 		}
@@ -188,7 +189,7 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 				int slotNumber = (y * getMenuInventoryColumnCount()) + x;
 				int xpos = getMenuInventoryXPos() + x * getSlotXSpacing();
 				int ypos = getMenuInventoryYPos() + y * getSlotYSpacing();
-				addSlot(new VaultSlot(this.vaultInventory, slotNumber, xpos, ypos));
+				addSlot(new VaultSlot(this.vaultContainer, slotNumber, xpos, ypos));
 			}
 		}
 	}
@@ -212,9 +213,9 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 		}
 
 		// only persist when items actually changed — logout save in PlayerEventHandler is the authoritative final save
-		if (!player.level().isClientSide && dirty) {
+		if (!player.level().isClientSide() && dirty) {
 			Optional<NonNullList<ItemStack>> optionalInventory = VaultPersistenceManager.get(player);
-			optionalInventory.ifPresent(itemStacks -> VaultInventoryUtil.copyFromHandler(vaultInventory, itemStacks));
+			optionalInventory.ifPresent(itemStacks -> VaultInventoryUtil.copyFromHandler(vaultContainer, itemStacks));
 			VaultPersistenceManager.save(player);
 		}
 		super.removed(player);
@@ -321,8 +322,8 @@ public abstract class VaultContainerMenu extends AbstractContainerMenu {
 		return playerEntity;
 	}
 
-	public IItemHandler getVaultInventory() {
-		return vaultInventory;
+	public Container getVaultInventory() {
+		return vaultContainer;
 	}
 
 	protected SimpleContainer getVaultContainer() {

@@ -19,6 +19,11 @@
  */
 package mod.gottsch.neo.legacyvault.core.persistence;
 
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.util.ProblemReporter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import mod.gottsch.neo.legacyvault.core.capability.IPlayerVaultsHandler;
 import mod.gottsch.neo.legacyvault.core.capability.ModAttachments;
@@ -56,6 +61,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author Mark Gottschling on 2/16/2025
  */
 public class VaultPersistenceManager {
+    // the game's problem reports take an slf4j logger
+    private static final Logger PROBLEM_LOGGER = LoggerFactory.getLogger(LegacyVault.MOD_ID);
+
 
     /** NBT key for the player's current vault tier inside the persisted file. */
     public static final String VAULT_TIER_KEY = "vaultTier";
@@ -139,7 +147,7 @@ public class VaultPersistenceManager {
                         // legacy file may have up to MAX_INVENTORY_SIZE slots; load into a full buffer
                         // so ContainerHelper doesn't silently drop items beyond targetSize
                         NonNullList<ItemStack> buffer = NonNullList.withSize(Config.General.MAX_INVENTORY_SIZE, ItemStack.EMPTY);
-                        ContainerHelper.loadAllItems(compound, buffer, player.registryAccess());
+                        loadItems(compound, buffer, player);
                         for (int i = targetSize; i < Config.General.MAX_INVENTORY_SIZE; i++) {
                             if (!buffer.get(i).isEmpty()) {
                                 LegacyVault.LOGGER.warn("legacy vault load: item '{}' in slot {} exceeds current maxTier slots ({}); item cannot be recovered",
@@ -150,26 +158,26 @@ public class VaultPersistenceManager {
                             persistedInventory.set(i, buffer.get(i));
                         }
                     } else {
-                        ContainerHelper.loadAllItems(compound, persistedInventory, player.registryAccess());
+                        loadItems(compound, persistedInventory, player);
                     }
 
                     // always cache perWorldTiers so they survive a config toggle
                     if (compound.contains(PER_WORLD_TIERS_KEY)) {
-                        WORLD_TIERS_CACHE.put(key, compound.getCompound(PER_WORLD_TIERS_KEY).copy());
+                        WORLD_TIERS_CACHE.put(key, compound.getCompoundOrEmpty(PER_WORLD_TIERS_KEY).copy());
                     }
 
                     if (compound.contains(VAULT_TIER_KEY)) {
                         if (ServerConfig.PERSONAL.resetTierPerWorld.get()) {
-                            MinecraftServer server = player.getServer();
+                            MinecraftServer server = player.level().getServer();
                             if (server != null) {
                                 CompoundTag perWorld = WORLD_TIERS_CACHE.getOrDefault(key, new CompoundTag());
                                 String worldKey = generateWorldKey(server);
                                 resolvedTier = perWorld.contains(worldKey)
-                                        ? perWorld.getInt(worldKey)
+                                        ? perWorld.getIntOr(worldKey, ServerConfig.PERSONAL.startingTier.get())
                                         : ServerConfig.PERSONAL.startingTier.get();
                             }
                         } else {
-                            resolvedTier = compound.getInt(VAULT_TIER_KEY);
+                            resolvedTier = compound.getIntOr(VAULT_TIER_KEY, resolvedTier);
                         }
                     } else {
                         // legacy file (pre-upgrade system) → max tier regardless of per-world setting
@@ -203,8 +211,8 @@ public class VaultPersistenceManager {
             NonNullList<ItemStack> persistedInventory = optionalInventory.get();
             CompoundTag compound = new CompoundTag();
             // copy items list to nbt
-            ContainerHelper.saveAllItems(compound, persistedInventory, player.registryAccess());
-            // record the item format version; 1.21 never reads other versions' files (MC_VERSION is in the key),
+            saveItems(compound, persistedInventory, player);
+            // record the item format version; 26.1 never reads other versions' files (MC_VERSION is in the key),
             // but this lets a future import/upgrade run the vanilla DataFixers
             NbtUtils.addCurrentDataVersion(compound);
 
@@ -214,7 +222,7 @@ public class VaultPersistenceManager {
                     .orElse(ServerConfig.PERSONAL.startingTier.get());
 
             if (ServerConfig.PERSONAL.resetTierPerWorld.get()) {
-                MinecraftServer server = player.getServer();
+                MinecraftServer server = player.level().getServer();
                 if (server != null) {
                     String worldKey = generateWorldKey(server);
                     CompoundTag perWorld = WORLD_TIERS_CACHE.getOrDefault(key, new CompoundTag());
@@ -222,8 +230,8 @@ public class VaultPersistenceManager {
                     WORLD_TIERS_CACHE.put(key, perWorld);
                     compound.put(PER_WORLD_TIERS_KEY, perWorld);
                     // global tier = best across all worlds so toggling off doesn't lose progress
-                    int globalTier = perWorld.getAllKeys().stream()
-                            .mapToInt(perWorld::getInt)
+                    int globalTier = perWorld.keySet().stream()
+                            .mapToInt(world -> perWorld.getIntOr(world, 0))
                             .max()
                             .orElse(tier);
                     compound.putInt(VAULT_TIER_KEY, globalTier);
@@ -259,6 +267,23 @@ public class VaultPersistenceManager {
             } catch (Exception e) {
                 LegacyVault.LOGGER.error("an error occurred attempting to save vault inventory to persistence -> {}", key, e);
             }
+        }
+    }
+
+    /**
+     * Items that can't be read, such as those of a removed mod, are left out and logged.
+     */
+    private static void loadItems(CompoundTag compound, NonNullList<ItemStack> inventory, Player player) {
+        try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(PROBLEM_LOGGER)) {
+            ContainerHelper.loadAllItems(TagValueInput.create(problems, player.registryAccess(), compound), inventory);
+        }
+    }
+
+    private static void saveItems(CompoundTag compound, NonNullList<ItemStack> inventory, Player player) {
+        try (ProblemReporter.ScopedCollector problems = new ProblemReporter.ScopedCollector(PROBLEM_LOGGER)) {
+            TagValueOutput output = TagValueOutput.createWithContext(problems, player.registryAccess());
+            ContainerHelper.saveAllItems(output, inventory);
+            compound.merge(output.buildResult());
         }
     }
 

@@ -19,8 +19,11 @@
  */
 package mod.gottsch.neo.legacyvault.core.gui;
 
-import net.neoforged.neoforge.network.PacketDistributor;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import mod.gottsch.neo.legacyvault.core.config.Config;
 import mod.gottsch.neo.legacyvault.core.capability.IPlayerVaultsHandler;
@@ -31,11 +34,11 @@ import mod.gottsch.neo.legacyvault.core.inventory.VaultSlot;
 import mod.gottsch.neo.legacyvault.core.network.SortVaultPacket;
 import mod.gottsch.neo.legacyvault.core.util.LangUtil;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -53,8 +56,8 @@ import java.util.Set;
  */
 public class PersonalVaultScreen extends VaultScreen {
 
-    private static final ResourceLocation BG_TEXTURE =
-            ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/personal_vault.png");
+    private static final Identifier BG_TEXTURE =
+            Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "textures/gui/container/personal_vault.png");
 
     // Scrollbar geometry (panel-relative)
     private static final int SCROLLBAR_X = 172;
@@ -78,9 +81,7 @@ public class PersonalVaultScreen extends VaultScreen {
     private final Set<Integer> dimmedSlots = new HashSet<>();
 
     public PersonalVaultScreen(VaultContainerMenu containerMenu, Inventory inventory, Component name) {
-        super(containerMenu, inventory, name);
-        imageWidth = 195;
-        imageHeight = 238;
+        super(containerMenu, inventory, name, 195, 238);
     }
 
     @Override
@@ -104,25 +105,27 @@ public class PersonalVaultScreen extends VaultScreen {
     // -------------------------------------------------------------------------
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
-        RenderSystem.setShaderTexture(0, BG_TEXTURE);
-        graphics.blit(BG_TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+    protected Identifier getBgTexture() {
+        return BG_TEXTURE;
+    }
 
-        // Scrollbar thumb
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
         if (isScrollBarActive()) {
-            int thumbTop = getThumbTop();
-            graphics.blit(BG_TEXTURE, leftPos + SCROLLBAR_X, thumbTop, THUMB_U, THUMB_V, SCROLLBAR_WIDTH, THUMB_HEIGHT);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE, leftPos + SCROLLBAR_X, getThumbTop(),
+                    THUMB_U, THUMB_V, SCROLLBAR_WIDTH, THUMB_HEIGHT, 256, 256);
         }
     }
 
     @Override
-    protected void renderLabels(GuiGraphics gui, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
         final int LABEL_X = 8;
-        gui.drawString(this.font,
+        gui.text(this.font,
                 Component.translatable(LangUtil.screen("personal_vault.name")).getString(),
                 LABEL_X, 6, Color.DARK_GRAY.getRGB(), false);
 
-        gui.drawString(this.font, this.playerInventoryTitle,
+        gui.text(this.font, this.playerInventoryTitle,
                 LABEL_X, personalMenu().getPlayerInventoryYPos() - 12,
                 Color.DARK_GRAY.getRGB(), false);
 
@@ -137,13 +140,13 @@ public class PersonalVaultScreen extends VaultScreen {
             } else {
                 vaultsRemaining = Component.translatable(LangUtil.screen("unlimited_vaults")).getString();
             }
-            gui.drawString(this.font, vaultsRemaining, LABEL_X, getMenu().getVaultsRemainingYPos(),
+            gui.text(this.font, vaultsRemaining, LABEL_X, getMenu().getVaultsRemainingYPos(),
                     Color.DARK_GRAY.getRGB(), false);
         }
     }
 
     @Override
-    protected void renderOverlays(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractOverlays(GuiGraphicsExtractor graphics) {
         int firstSlot = personalMenu().getContainerFirstSlotIndex();
         int activeSlots = personalMenu().getVaultTier() * 9;
         int totalSlots = personalMenu().getMaxTier() * 9;
@@ -154,12 +157,12 @@ public class PersonalVaultScreen extends VaultScreen {
             int invSlot = slot.getSlotIndex();
 
             if (invSlot >= activeSlots) {
-                graphics.blit(BG_TEXTURE,
-                        leftPos + slot.x - 1, topPos + slot.y - 1,
-                        LOCKED_SLOT_U, LOCKED_SLOT_V, 18, 18);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, BG_TEXTURE,
+                        slot.x - 1, slot.y - 1,
+                        LOCKED_SLOT_U, LOCKED_SLOT_V, 18, 18, 256, 256);
             } else if (dimmedSlots.contains(invSlot)) {
-                graphics.fill(leftPos + slot.x, topPos + slot.y,
-                        leftPos + slot.x + 16, topPos + slot.y + 16,
+                graphics.fill(slot.x, slot.y,
+                        slot.x + 16, slot.y + 16,
                         0xA0101010);
             }
         }
@@ -170,42 +173,43 @@ public class PersonalVaultScreen extends VaultScreen {
     // -------------------------------------------------------------------------
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0 && isScrollBarActive()) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() == 0 && isScrollBarActive()) {
             int thumbTop = getThumbTop();
-            if (mouseX >= leftPos + SCROLLBAR_X && mouseX < leftPos + SCROLLBAR_X + SCROLLBAR_WIDTH
-                    && mouseY >= thumbTop && mouseY < thumbTop + THUMB_HEIGHT) {
+            if (event.x() >= leftPos + SCROLLBAR_X && event.x() < leftPos + SCROLLBAR_X + SCROLLBAR_WIDTH
+                    && event.y() >= thumbTop && event.y() < thumbTop + THUMB_HEIGHT) {
                 isDraggingScrollBar = true;
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (isDraggingScrollBar) {
             int trackTop = topPos + SCROLLBAR_Y;
             int trackRange = SCROLLBAR_HEIGHT - THUMB_HEIGHT;
-            scrollOffs = (float) ((mouseY - trackTop - THUMB_HEIGHT / 2.0) / trackRange);
+            scrollOffs = (float) ((event.y() - trackTop - THUMB_HEIGHT / 2.0) / trackRange);
             scrollOffs = Mth.clamp(scrollOffs, 0.0f, 1.0f);
             applyScroll();
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         if (isDraggingScrollBar) {
             isDraggingScrollBar = false;
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double delta) {
+        if (super.mouseScrolled(mouseX, mouseY, scrollX, delta)) return true;
         if (!isScrollBarActive()) return false;
         int scrollableRows = personalMenu().getMaxTier() - PersonalVaultContainerMenu.VISIBLE_ROWS;
         scrollOffs = Mth.clamp(scrollOffs - (float) (delta / scrollableRows), 0.0f, 1.0f);
@@ -214,21 +218,21 @@ public class PersonalVaultScreen extends VaultScreen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         // ESC must always reach the screen so the player can close the GUI,
         // even while the search box has keyboard focus.
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
-            return super.keyPressed(keyCode, scanCode, modifiers);
+        if (event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            return super.keyPressed(event);
         }
-        if (searchBox.keyPressed(keyCode, scanCode, modifiers)) return true;
+        if (searchBox.keyPressed(event)) return true;
         if (searchBox.isFocused() && searchBox.isVisible()) return true;
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean charTyped(char c, int modifiers) {
-        if (searchBox.charTyped(c, modifiers)) return true;
-        return super.charTyped(c, modifiers);
+    public boolean charTyped(CharacterEvent event) {
+        if (searchBox.charTyped(event)) return true;
+        return super.charTyped(event);
     }
 
     // -------------------------------------------------------------------------
@@ -257,7 +261,7 @@ public class PersonalVaultScreen extends VaultScreen {
         // Walk the full backing inventory (not just the visible viewport)
         int total = personalMenu().getMaxTier() * 9;
         for (int invSlot = 0; invSlot < total; invSlot++) {
-            ItemStack stack = personalMenu().getVaultInventory().getStackInSlot(invSlot);
+            ItemStack stack = personalMenu().getVaultInventory().getItem(invSlot);
             if (!stack.isEmpty()) {
                 String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
                 if (!name.contains(lower)) {
@@ -286,7 +290,7 @@ public class PersonalVaultScreen extends VaultScreen {
         int total = 0;
         int activeSlots = personalMenu().getVaultTier() * 9;
         for (int i = 0; i < activeSlots; i++) {
-            ItemStack s = personalMenu().getVaultInventory().getStackInSlot(i);
+            ItemStack s = personalMenu().getVaultInventory().getItem(i);
             if (!s.isEmpty() && ItemStack.isSameItemSameComponents(target, s)) {
                 total += s.getCount();
             }
@@ -295,7 +299,7 @@ public class PersonalVaultScreen extends VaultScreen {
     }
 
     private void sendSortRequest() {
-        PacketDistributor.sendToServer(SortVaultPacket.INSTANCE);
+        ClientPacketDistributor.sendToServer(SortVaultPacket.INSTANCE);
     }
 
     private PersonalVaultContainerMenu personalMenu() {

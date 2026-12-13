@@ -23,7 +23,7 @@ import mod.gottsch.neo.legacyvault.core.LegacyVault;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Client → Server: requests the server to sort the sending player's vault inventory.
@@ -35,7 +35,7 @@ public class SortVaultPacket implements CustomPacketPayload {
     public static final SortVaultPacket INSTANCE = new SortVaultPacket();
 
     public static final CustomPacketPayload.Type<SortVaultPacket> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(LegacyVault.MOD_ID, "sort_vault"));
+            new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LegacyVault.MOD_ID, "sort_vault"));
 
     public static final StreamCodec<FriendlyByteBuf, SortVaultPacket> STREAM_CODEC = StreamCodec.unit(INSTANCE);
 
